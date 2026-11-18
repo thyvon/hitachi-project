@@ -16,6 +16,7 @@ apps/web/next-env.d.ts
 *.log
 *.tsbuildinfo
 node_modules/
+.deptrac.cache/
 
 # Env (examples are committed)
 .env
