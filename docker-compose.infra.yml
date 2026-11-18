@@ -1,0 +1,47 @@
+# Infra only (db/redis/minio) — for running API/web on the host
+services:
+  postgres:
+    image: postgres:17
+    container_name: hitachi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hitachi
+      POSTGRES_USER: hitachi
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-hitachi}
+    ports:
+      - "5432:5432"
+    volumes:
+      - hitachi_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hitachi -d hitachi"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: hitachi-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - hitachi_redis_data:/data
+
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: hitachi-minio
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - hitachi_minio_data:/data
+
+volumes:
+  hitachi_postgres_data:
+  hitachi_redis_data:
+  hitachi_minio_data:

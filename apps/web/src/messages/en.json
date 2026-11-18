@@ -1,0 +1,14 @@
+{
+  "common": {
+    "signIn": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "signInButton": "Sign in",
+    "invalidCredentials": "Invalid credentials."
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "signOut": "Sign out"
+  }
+}

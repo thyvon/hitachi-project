@@ -15,6 +15,7 @@ apps/web/next-env.d.ts
 .DS_Store
 *.log
 *.tsbuildinfo
+node_modules/
 
 # Env (examples are committed)
 .env

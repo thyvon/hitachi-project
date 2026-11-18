@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: hitachi_test
+          POSTGRES_USER: hitachi
+          POSTGRES_PASSWORD: hitachi
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U hitachi -d hitachi_test"
+          --health-interval=5s --health-retries=10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_DATABASE: hitachi_test
+      DB_USERNAME: hitachi
+      DB_PASSWORD: hitachi
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pgsql
+      - run: composer install --prefer-dist --no-progress
+      - run: vendor/bin/pint --test
+      # TODO: re-enable `vendor/bin/phpstan analyse` once larastan supports Laravel 13
+      # (larastan v3.15.0 references the undefined LARAVEL_VERSION constant).
+      - run: vendor/bin/deptrac
+      - run: php artisan test --parallel
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm exec eslint src
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm build
+
+Two independent jobs, matching the two independent toolchains — neither blocks on the other, both block merge.

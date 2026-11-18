@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+cd apps/api && composer pint --test && composer deptrac
+# TODO: re-enable `composer stan` once larastan supports Laravel 13
+# (larastan v3.15.0 references the undefined LARAVEL_VERSION constant).
+cd ../web && pnpm exec eslint src && pnpm exec tsc --noEmit

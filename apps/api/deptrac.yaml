@@ -1,0 +1,18 @@
+deptrac:
+    paths:
+        - app
+        - Modules
+    layers:
+        App:
+            name: App
+            collectors:
+                - type: classNameRegex
+                  value: '/App/'
+        Modules:
+            name: Modules
+            collectors:
+                - type: classNameRegex
+                  value: '/Modules/'
+    ruleset:
+        App: []
+        Modules: []

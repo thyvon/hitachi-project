@@ -1,0 +1,114 @@
+<?php
+
+use App\Models\User;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+beforeEach(function () {
+    Role::findOrCreate('admin', 'sanctum');
+    Role::findOrCreate('staff', 'sanctum');
+    foreach (['users.view', 'users.manage', 'roles.view', 'roles.manage', 'settings.view', 'settings.manage'] as $p) {
+        Permission::findOrCreate($p, 'sanctum');
+    }
+
+    $this->admin = User::factory()->create([
+        'email' => 'admin@hitachi.local',
+        'is_active' => true,
+    ]);
+    $this->admin->assignRole('admin');
+    foreach (['users.view', 'users.manage', 'roles.view', 'roles.manage', 'settings.view', 'settings.manage'] as $p) {
+        $this->admin->givePermissionTo($p);
+    }
+
+    $this->staff = User::factory()->create([
+        'email' => 'staff@hitachi.local',
+        'is_active' => true,
+    ]);
+    $this->staff->assignRole('staff');
+    $this->staff->givePermissionTo('users.view');
+
+    $this->adminToken = $this->postJson('/api/v1/auth/login', [
+        'email' => 'admin@hitachi.local',
+        'password' => 'password',
+    ])->assertOk()->json('data.access_token');
+
+    $this->staffToken = $this->postJson('/api/v1/auth/login', [
+        'email' => 'staff@hitachi.local',
+        'password' => 'password',
+    ])->assertOk()->json('data.access_token');
+});
+
+it('lists users for admin', function () {
+    User::factory()->count(3)->create();
+
+    $this->withToken($this->adminToken)
+        ->getJson('/api/v1/users')
+        ->assertOk()
+        ->assertJsonStructure(['data', 'meta']);
+});
+
+it('lists users for staff (view permission)', function () {
+    User::factory()->count(3)->create();
+
+    $this->withToken($this->staffToken)
+        ->getJson('/api/v1/users')
+        ->assertOk();
+});
+
+it('forbids staff from updating another user (manage required)', function () {
+    $target = User::factory()->create(['name' => 'Other']);
+
+    $this->withToken($this->staffToken)
+        ->patchJson('/api/v1/users/'.$target->id, ['name' => 'Tampered'])
+        ->assertStatus(403);
+
+    expect($target->refresh()->name)->toBe('Other');
+});
+
+it('shows a user', function () {
+    $target = User::factory()->create(['name' => 'Show User']);
+
+    $this->withToken($this->adminToken)
+        ->getJson('/api/v1/users/'.$target->id)
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Show User');
+});
+
+it('updates a user', function () {
+    $target = User::factory()->create(['name' => 'Old Name']);
+
+    $this->withToken($this->adminToken)
+        ->patchJson('/api/v1/users/'.$target->id, [
+            'name' => 'New Name',
+            'roles' => ['staff'],
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.name', 'New Name');
+
+    expect($target->refresh()->name)->toBe('New Name');
+});
+
+it('deactivates a user (soft delete)', function () {
+    $target = User::factory()->create();
+
+    $this->withToken($this->adminToken)
+        ->deleteJson('/api/v1/users/'.$target->id)
+        ->assertOk()
+        ->assertJsonPath('data.deactivated', true);
+
+    expect($target->refresh()->is_active)->toBeFalse();
+});
+
+it('prevents a user from deleting themselves', function () {
+    $this->withToken($this->adminToken)
+        ->deleteJson('/api/v1/users/'.$this->admin->id)
+        ->assertStatus(403);
+});
+
+it('validates update input', function () {
+    $target = User::factory()->create();
+
+    $this->withToken($this->adminToken)
+        ->patchJson('/api/v1/users/'.$target->id, ['email' => 'not-an-email'])
+        ->assertStatus(422);
+});
