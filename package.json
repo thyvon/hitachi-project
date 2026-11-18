@@ -1,0 +1,14 @@
+{
+  "name": "hitachi-project",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "docker compose up -d api",
+    "build:web": "pnpm --filter web build",
+    "generate-client": "pnpm --filter web generate-client",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

@@ -1,0 +1,23 @@
+# API
+apps/api/vendor/
+apps/api/.env
+apps/api/storage/*.key
+apps/api/storage/pail/
+apps/api/bootstrap/cache/*.php
+
+# Web
+apps/web/node_modules/
+apps/web/.next/
+apps/web/.env.local
+apps/web/next-env.d.ts
+
+# General
+.DS_Store
+*.log
+*.tsbuildinfo
+
+# Env (examples are committed)
+.env
+.env.local
+!.env.example
+!.env.local.example
