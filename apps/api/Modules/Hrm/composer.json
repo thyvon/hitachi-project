@@ -1,0 +1,21 @@
+{
+    "name": "hitachi/hrm",
+    "description": "HR bounded context",
+    "type": "laravel-module",
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Hrm\\": ""
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Hrm\\Tests\\": "Tests/"
+        }
+    }
+}

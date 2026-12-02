@@ -1,0 +1,21 @@
+{
+    "name": "hitachi/procurement",
+    "description": "Procurement bounded context",
+    "type": "laravel-module",
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Procurement\\": ""
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Procurement\\Tests\\": "Tests/"
+        }
+    }
+}
