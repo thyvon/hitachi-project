@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl"
 import { toast } from "sonner"
 import { Toaster } from "@/components/ui/sonner"
 import { installAuthRefresh } from "@/lib/auth/refresh"
+import { timeZone } from "@/i18n/config"
 
 // Module scope: covers even the first request of a page load.
 installAuthRefresh()
@@ -38,7 +39,7 @@ export default function Providers({
   )
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
+    <NextIntlClientProvider locale={locale} messages={messages} timeZone={timeZone}>
       <QueryClientProvider client={queryClient}>
         {children}
         <Toaster position="top-right" />

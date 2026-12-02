@@ -51,3 +51,21 @@ export function unwrapWithMeta<T, M = unknown>(response: {
 export function withAuth(options?: RequestInit): RequestInit {
   return { ...options, headers: { ...authHeaders(), ...(options?.headers ?? {}) } }
 }
+
+export async function fetchPrintPdf(url: string): Promise<Blob> {
+  const response = await fetch(url, withAuth())
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      message?: string
+      error?: string
+    } | null
+    throw new ApiError(
+      response.status,
+      body?.message ?? `Request failed (${response.status})`,
+      body?.error,
+    )
+  }
+
+  return response.blob()
+}

@@ -1,3 +1,5 @@
-export const locale = "en"
-export const locales = ["en"] as const
-export const defaultLocale = "en"
+export const locales = ["en", "km"] as const
+export type Locale = (typeof locales)[number]
+export const defaultLocale: Locale = "en"
+export const LOCALE_COOKIE = "hitachi.locale"
+export const timeZone = "Asia/Phnom_Penh"

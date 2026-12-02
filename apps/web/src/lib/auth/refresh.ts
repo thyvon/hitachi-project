@@ -1,71 +1,172 @@
-import { authHeaders, clearTokens, getRefreshToken, setTokens } from "@/lib/auth/token-store"
+import { authRefresh } from "@/lib/api/auth/auth"
+import { ApiError, unwrap } from "@/lib/api-client"
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  isAccessTokenExpiringSoon,
+  saveTokens,
+} from "./token-store"
 
-const REFRESH_ENDPOINT = "/api/v1/auth/refresh"
-let refreshing: Promise<string | null> | null = null
+type RefreshPayload = {
+  access_token?: string
+  refresh_token?: string
+  expires_in?: number | string
+}
 
+/** Rotate this long before the access token actually expires. */
+const MARGIN_MS = 60_000
+/** How often an open tab checks whether the token needs rotating. */
+const CHECK_INTERVAL_MS = 30_000
+/**
+ * Serialises rotation across tabs. The API revokes the whole token family
+ * when one refresh token is presented twice (reuse detection), so two tabs
+ * racing on the same stored token would log the user out everywhere.
+ */
+const REFRESH_LOCK = "hitachi.refresh-token"
+
+let installed = false
+let inflight: Promise<boolean> | null = null
+
+/**
+ * Proactive rotation (every CHECK_INTERVAL_MS) plus a fetch interceptor that
+ * replays a 401 once after rotating. Idempotent; browser only — call it at
+ * module scope so the very first request of a page load is already covered.
+ */
 export function installAuthRefresh(): void {
-  if (typeof window === "undefined") return
+  if (installed || typeof window === "undefined") return
+  installed = true
 
-  const originalFetch = window.fetch.bind(window)
+  patchFetch()
+
+  window.setInterval(() => {
+    if (getRefreshToken() === null) return
+    void refreshAuth()
+  }, CHECK_INTERVAL_MS)
+}
+
+/**
+ * Rotates the token pair when the current access token is (about to be)
+ * unusable. Resolves true when a valid access token is stored afterwards —
+ * either this call rotated it or another tab already did.
+ *
+ * `force` skips the expiry-margin check: the caller just saw a 401, so the
+ * server considers the token dead even if the local clock disagrees.
+ */
+export function refreshAuth(options?: { force?: boolean }): Promise<boolean> {
+  inflight ??= withRefreshLock(() => rotate(options?.force ?? false)).finally(() => {
+    inflight = null
+  })
+
+  return inflight
+}
+
+async function rotate(force: boolean): Promise<boolean> {
+  // Queued behind another tab? It may already have rotated the pair.
+  if (!force && !isAccessTokenExpiringSoon(MARGIN_MS)) return true
+
+  const refreshToken = getRefreshToken()
+  if (refreshToken === null) return false
+
+  try {
+    const payload = unwrap<RefreshPayload>(await authRefresh({ refresh_token: refreshToken }))
+
+    if (!payload.access_token || !payload.refresh_token) return false
+
+    saveTokens(payload.access_token, payload.refresh_token, payload.expires_in)
+
+    return true
+  } catch (error) {
+    // 401/422 = the family is dead (expired, reused or revoked): end the
+    // session. Network and 5xx failures keep it — the next tick retries.
+    if (error instanceof ApiError && (error.statusCode === 401 || error.statusCode === 422)) {
+      endSession()
+    }
+
+    return false
+  }
+}
+
+async function withRefreshLock(task: () => Promise<boolean>): Promise<boolean> {
+  if (typeof navigator !== "undefined" && "locks" in navigator) {
+    // `await` also flattens the DOM overload's nested promise.
+    return await navigator.locks.request(REFRESH_LOCK, () => task())
+  }
+
+  return await task()
+}
+
+function endSession(): void {
+  clearTokens()
+
+  if (!window.location.pathname.startsWith("/login")) {
+    window.location.replace("/login")
+  }
+}
+
+function patchFetch(): void {
+  const original = window.fetch.bind(window)
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const url = String(input)
+    const response = await original(input, init)
 
-    // Never touch auth endpoints
-    if (url.endsWith("/auth/login") || url.endsWith("/auth/refresh") || url.endsWith("/auth/logout")) {
-      return originalFetch(input, init)
-    }
+    if (response.status !== 401 || !isRefreshable(input)) return response
 
-    const response = await originalFetch(input, { ...init, headers: { ...(init?.headers as object), ...authHeaders() } })
+    const usedToken = authorizationToken(input, init)
+    if (usedToken === null || getRefreshToken() === null) return response
 
-    // Only replay once per 401
-    if (response.status === 401 && refreshing === null) {
-      refreshing = (async () => {
-        const refreshToken = getRefreshToken()
-        if (!refreshToken) return null
-        try {
-          const res = await originalFetch(REFRESH_ENDPOINT, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ refresh_token: refreshToken }),
-          })
-          if (!res.ok) {
-            clearTokens()
-            return null
-          }
-          const data = await res.json()
-          setTokens(data.access_token, data.refresh_token, data.expires_in ?? 900)
-          return data.access_token
-        } catch {
-          clearTokens()
-          return null
-        } finally {
-          refreshing = null
-        }
-      })()
+    // The token on the failing request is no longer the stored one when
+    // another tab already rotated — just replay with the stored pair.
+    const usable = usedToken !== getAccessToken() ? true : await refreshAuth({ force: true })
 
-      const newToken = await refreshing
-      if (!newToken) {
-        clearTokens()
-        if (typeof window !== "undefined" && window.location.pathname !== "/login") {
-          window.location.replace("/login")
-        }
-        return new Response(JSON.stringify({ message: "Session expired" }), { status: 401 })
-      }
+    if (!usable) return response
 
-      return originalFetch(input, {
-        ...init,
-        headers: { ...(init?.headers as object), Authorization: `Bearer ${newToken}` },
-      })
-    }
+    const freshToken = getAccessToken()
+    if (freshToken === null || freshToken === usedToken) return response
 
-    if (response.status === 401 || response.status === 403) {
-      clearTokens()
-      if (typeof window !== "undefined" && window.location.pathname !== "/login") {
-        window.location.replace("/login")
-      }
-    }
+    const replay = replayInit(input, init, freshToken)
+    if (replay === null) return response
 
-    return response
+    return original(replay.input, replay.init)
   }
+}
+
+/** Never intercept the auth endpoints themselves (bad password must 401). */
+function isRefreshable(input: RequestInfo | URL): boolean {
+  const url = input instanceof Request ? input.url : String(input)
+
+  return !/\/auth\/(login|refresh)$/.test(url)
+}
+
+function authorizationToken(input: RequestInfo | URL, init?: RequestInit): string | null {
+  const headers = new Headers(
+    init?.headers ?? (input instanceof Request ? input.headers : undefined),
+  )
+  const value = headers.get("Authorization")
+
+  if (value === null) return null
+
+  return value.startsWith("Bearer ") ? value.slice("Bearer ".length) : value
+}
+
+function replayInit(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  token: string,
+): { input: RequestInfo | URL; init: RequestInit } | null {
+  const headers = new Headers(
+    init?.headers ?? (input instanceof Request ? input.headers : undefined),
+  )
+  headers.set("Authorization", `Bearer ${token}`)
+
+  if (init) {
+    // A streaming body can only be read once — orval sends JSON strings and
+    // FormData, both replayable; streams skip the retry instead.
+    if (init.body instanceof ReadableStream) return null
+    return { input, init: { ...init, headers } }
+  }
+
+  if (input instanceof Request && input.body !== null) return null
+
+  return { input, init: { headers } }
 }
