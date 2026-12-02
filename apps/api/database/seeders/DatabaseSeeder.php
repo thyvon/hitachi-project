@@ -22,5 +22,7 @@ class DatabaseSeeder extends Seeder
         );
 
         $admin->syncRoles(['admin']);
+
+        $this->call(ApprovalsSeeder::class);
     }
 }

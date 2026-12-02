@@ -29,6 +29,12 @@ class PermissionSeeder extends Seeder
         'roles.manage',
         'settings.view',
         'settings.manage',
+        'purchase-requests.view',
+        'purchase-requests.manage',
+        'approvals.view',
+        'approvals.manage',
+        'employee-profiles.view',
+        'employee-profiles.manage',
     ];
 
     public function run(): void

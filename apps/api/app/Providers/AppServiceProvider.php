@@ -2,8 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\ApprovalFlow;
+use App\Models\ApprovalRequest;
+use App\Models\ApprovalSetting;
 use App\Models\User;
+use App\Policies\ApprovalFlowPolicy;
+use App\Policies\ApprovalPolicy;
+use App\Policies\ApprovalSettingPolicy;
 use App\Policies\UserPolicy;
+use App\Repositories\ApprovalRequestRepository;
+use App\Repositories\ApprovalRequestRepositoryInterface;
 use App\Repositories\UserRepository;
 use App\Repositories\UserRepositoryInterface;
 use App\Services\AuthService;
@@ -21,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(UserRepositoryInterface::class, fn () => new UserRepository(new User));
+        $this->app->bind(ApprovalRequestRepositoryInterface::class, ApprovalRequestRepository::class);
         $this->app->singleton(AuthService::class);
     }
 
@@ -35,6 +44,9 @@ class AppServiceProvider extends ServiceProvider
     private function registerPolicies(): void
     {
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(ApprovalRequest::class, ApprovalPolicy::class);
+        Gate::policy(ApprovalSetting::class, ApprovalSettingPolicy::class);
+        Gate::policy(ApprovalFlow::class, ApprovalFlowPolicy::class);
     }
 
     private function validateConfig(): void
