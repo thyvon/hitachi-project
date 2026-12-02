@@ -2,26 +2,45 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\IndexUsersRequest;
+use App\Http\Requests\UpdateAvatarRequest;
+use App\Http\Requests\UpdateSignatureRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Repositories\UserRepositoryInterface;
+use App\Services\AvatarService;
+use App\Services\SignatureService;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
     public function __construct(
         private readonly UserRepositoryInterface $users,
+        private readonly AvatarService $avatars,
+        private readonly SignatureService $signatures,
     ) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexUsersRequest $request): JsonResponse
     {
         $this->authorize('viewAny', User::class);
 
-        return UserResource::collection($this->users->paginate(50));
+        $paginator = $this->users->filtered([
+            'search' => $request->string('search')->toString(),
+            'status' => $request->filled('status') ? $request->string('status')->toString() : null,
+        ], (int) $request->integer('per_page', 20), (int) $request->integer('page', 1));
+
+        return ApiResponse::success(
+            UserResource::collection($paginator->getCollection())->resolve($request),
+            200,
+            [
+                'page' => $paginator->currentPage(),
+                'perPage' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]
+        );
     }
 
     public function show(User $user): UserResource
@@ -53,6 +72,24 @@ class UserController extends Controller
         });
 
         return new UserResource($user->load(['roles']));
+    }
+
+    public function updateAvatar(UpdateAvatarRequest $request, User $user): UserResource
+    {
+        $this->authorize('update', $user);
+
+        $this->avatars->replaceWithUpload($user, $request->file('image'));
+
+        return new UserResource($user->refresh()->load(['roles']));
+    }
+
+    public function updateSignature(UpdateSignatureRequest $request, User $user): UserResource
+    {
+        $this->authorize('update', $user);
+
+        $this->signatures->replaceWithUpload($user, $request->file('image'));
+
+        return new UserResource($user->refresh()->load(['roles']));
     }
 
     public function destroy(User $user): JsonResponse

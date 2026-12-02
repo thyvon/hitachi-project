@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin User
@@ -21,6 +22,8 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'isActive' => $this->is_active ?? null,
+            'avatar' => $this->avatarUrl(),
+            'signature' => $this->signatureUrl(),
             'roles' => $this->whenLoaded('roles', fn () => $this->roles->pluck('name')->values()),
             'permissions' => $this->when(
                 $request->user()?->is($this->resource) ?? false,
@@ -33,5 +36,28 @@ class UserResource extends JsonResource
             ),
             'createdAt' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Scramble cannot infer Storage::url()'s return type, which collapses the
+     * ternary to a null-only union; the tag pins the real contract instead.
+     *
+     * @scramble-return string|null
+     */
+    private function avatarUrl(): ?string
+    {
+        return $this->avatar_path !== null
+            ? Storage::disk('public')->url($this->avatar_path)
+            : null;
+    }
+
+    /**
+     * @scramble-return string|null
+     */
+    private function signatureUrl(): ?string
+    {
+        return $this->signature_path !== null
+            ? Storage::disk('public')->url($this->signature_path)
+            : null;
     }
 }

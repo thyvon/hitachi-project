@@ -14,8 +14,11 @@ use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Core kernel user — single-tenant (no entity_id).
+ *
+ * @property string|null $avatar_path
+ * @property string|null $signature_path
  */
-#[Fillable(['name', 'email', 'password', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'avatar_path', 'signature_path', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

@@ -28,6 +28,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/', [UserController::class, 'index'])->name('index');
         Route::get('/{user}', [UserController::class, 'show'])->name('show');
         Route::patch('/{user}', [UserController::class, 'update'])->name('update');
+        Route::post('/{user}/avatar', [UserController::class, 'updateAvatar'])->name('avatar');
+        Route::post('/{user}/signature', [UserController::class, 'updateSignature'])->name('signature');
         Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
     });
 });

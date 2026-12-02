@@ -44,7 +44,9 @@ it('lists users for admin', function () {
     $this->withToken($this->adminToken)
         ->getJson('/api/v1/users')
         ->assertOk()
-        ->assertJsonStructure(['data', 'meta']);
+        ->assertJsonStructure(['data', 'meta' => ['page', 'perPage', 'total']])
+        ->assertJsonPath('meta.page', 1)
+        ->assertJsonPath('meta.perPage', 20);
 });
 
 it('lists users for staff (view permission)', function () {
@@ -53,6 +55,53 @@ it('lists users for staff (view permission)', function () {
     $this->withToken($this->staffToken)
         ->getJson('/api/v1/users')
         ->assertOk();
+});
+
+it('filters users by search', function () {
+    User::factory()->create(['name' => 'Alice Searchable', 'email' => 'alice@example.com']);
+    User::factory()->create(['name' => 'Bob Other', 'email' => 'bob@example.com']);
+
+    $response = $this->withToken($this->adminToken)
+        ->getJson('/api/v1/users?search=Alice')
+        ->assertOk()
+        ->assertJsonStructure(['data', 'meta' => ['page', 'perPage', 'total']]);
+
+    $names = collect($response->json('data'))->pluck('name')->all();
+
+    expect($names)->toContain('Alice Searchable')
+        ->and($names)->not->toContain('Bob Other');
+});
+
+it('filters users by status', function () {
+    User::factory()->create(['name' => 'Active User', 'is_active' => true]);
+    User::factory()->create(['name' => 'Inactive User', 'is_active' => false]);
+
+    $active = $this->withToken($this->adminToken)
+        ->getJson('/api/v1/users?status=true')
+        ->assertOk();
+    $names = collect($active->json('data'))->pluck('name')->all();
+    expect($names)->toContain('Active User')
+        ->and($names)->not->toContain('Inactive User');
+
+    $inactive = $this->withToken($this->adminToken)
+        ->getJson('/api/v1/users?status=false')
+        ->assertOk();
+    $names = collect($inactive->json('data'))->pluck('name')->all();
+    expect($names)->toContain('Inactive User')
+        ->and($names)->not->toContain('Active User');
+});
+
+it('paginates users', function () {
+    User::factory()->count(5)->create();
+
+    $response = $this->withToken($this->adminToken)
+        ->getJson('/api/v1/users?per_page=2&page=2')
+        ->assertOk()
+        ->assertJsonPath('meta.page', 2)
+        ->assertJsonPath('meta.perPage', 2)
+        ->assertJsonPath('meta.total', 7); // 2 seeded users + 5 factory
+
+    expect($response->json('data'))->toHaveCount(2);
 });
 
 it('forbids staff from updating another user (manage required)', function () {
