@@ -1,66 +1,191 @@
 # Project rules — hitachi-project
 
-Single-tenant procurement system on Laravel 13 (PHP 8.4) + PostgreSQL 17 + Next.js 16.
+Hitachi single-tenant business system: **Laravel 13** (PHP 8.4+) · **PostgreSQL 17** · **Next.js 16**.
 
-## Principles
+These rules are binding for every code change. When rules conflict, resolve in this order:
 
-### API-first: the API is the core, the frontend is a shell UI
+1. Security and data integrity  
+2. This file (principles + conventions)  
+3. Nearest existing sibling pattern in code  
+4. Performance at scale  
+5. Style (Pint / ESLint own formatting)
 
-All business logic, validation, authorization, defaults/code generation, and state transitions live in `apps/api`. `apps/web` only: renders UI, calls the API, and displays what the API returns.
+---
 
-- No business logic or authoritative validation in the client. Client-side checks are UX-only hints; the API's response (422/403/… with `message`) is the source of truth.
-- Always surface API messages: wrap every orval call with `unwrap()` **inside** `mutationFn`/`queryFn` (throws when `status >= 400` → TanStack Query routes to `onError`). Never unwrap in `onSuccess`.
-- orval-generated clients under `apps/web/src/lib/api/**` are the contract — regenerate when the API changes; never hand-edit.
-- After mutations, invalidate queries and re-read server state; don't derive/mutate state locally.
-- Success/error toast text comes from the API message where available, not hardcoded guesses.
+## 0. Non-negotiables (memorize)
 
-### Consistency rule (enterprise): mimic the sibling
+| Rule | Detail |
+| --- | --- |
+| **API-first** | Logic, validation, authz, codes, state transitions live in `apps/api`. Web only renders and calls the API. |
+| **Mimic the sibling** | Before creating anything, open the nearest file that does the same work and copy structure/naming **exactly**. Never invent a second way. |
+| **ULID domain keys** | Domain entities: `HasUlids` + `SoftDeletes` + `#[Fillable]`. User FKs stay `bigint`. Do not ask — just use ULID. |
+| **No `entity_id`** | Single-tenant. Authz = Spatie Roles + Policies only. |
+| **Scope** | Never build a feature ahead of an approved plan. |
+| **Todo list** | Maintain it for any multi-step task; keep status current. |
+| **Performance** | Enterprise default: lean lists, no N+1, transactions for multi-model writes, proper indexes. Scale-ready from day one. |
+| **Server owns truth** | Codes, totals, amounts, positions, status defaults are generated/stamped server-side only. |
 
-- Before creating any endpoint, file, component, or test, open the **nearest existing sibling** that does the same kind of work (lookups → Brand/Group/Uom; full CRUD → Product; tabs/dialogs → existing feature files) and copy its structure, naming, and patterns **exactly**.
-- Never introduce a second way of doing something the codebase already does one way. If two existing conventions conflict, follow the **majority**, apply it, and mention the conflict — do not invent a hybrid.
-- The authority for "how we do X" is the existing code plus these rules; files under `docs/` may be stale — verify against code before following them.
+---
 
-### Core vs modules (hitachi-specific)
+## 1. Principles
 
-- **Core system** (`apps/api/app/`): Auth, Users, Health, shared kernel (CorrelationId, error envelope, BaseRepository, ApiResponse, PaginatedResource). Every system needs these — they are **not** nwidart modules.
-- **Business modules** (`apps/api/Modules/`): bounded business domains only (Procurement, HR, Finance, …). Phase 0 has no business modules; each future module gets its own `docs/modules/` doc before build.
-- Single-tenant: there is **no** `entity_id`, no `EntityScope` middleware, no `BelongsToEntity` trait. Authorization is Roles (Spatie) + Laravel Policies only.
+### 1.1 API-first
 
-## API conventions (`apps/api`)
+- Client checks are UX-only hints. API response (`422`/`403`/… with `message`) is the source of truth.
+- Surface API messages: wrap every orval call with `unwrap()` **inside** `mutationFn`/`queryFn` — never in `onSuccess`.
+- orval clients under `apps/web/src/lib/api/**` are the contract. Regenerate on API change; never hand-edit.
+- After mutations: invalidate exact query keys and re-read server state. Do not derive state locally.
+- Toast text comes from the API `message` when available.
 
-- **Structure**: one nwidart module per bounded context: `Modules/<Name>/{Http/{Controllers,Requests,Resources}, Models, Policies, Repositories, routes/api.php, Tests/Feature}`. No new top-level folders. Core stays in `app/`.
-- **Endpoint recipe**: versioned `Route::apiResource` inside `prefix('v1/...')` + `auth:sanctum` group → `Store*`/`Update*` FormRequest (validation only; `authorize()` returns `true`) → `$this->authorize()` with a policy → Repository for persistence → `*Resource` for output. Multi-model writes go in a Service. Business logic duplicated across controllers belongs in **one** shared Service, not copies.
-- **Response contract**: success is always `{data: ...}` (201 for creates) via `ApiResponse::success` or implicit Resource wrapping; errors are always `{statusCode, message, error, correlationId[, errors]}` from the central renderer in `bootstrap/app.php` — never hand-built 422s that omit `errors`.
-- **Casing**: responses camelCase **only through Resources** (never serialize raw Eloquent models); request payloads snake_case only. Documented exceptions: OAuth token payload, health probe.
-- **Codes/IDs/defaults** (`PRD-yy-NNN`, `CAT-yy-NNN`, `short_code`, `short_name`) are generated server-side only.
-- **Models**: `HasUlids` + `SoftDeletes` on domain entities, `#[Fillable]` attribute, audit columns `created_by`/`updated_by` stamped on writes. **No** `entity_id` (single-tenant).
-- **Database**: PostgreSQL 17 (`pgsql` driver). `jsonb` native, `tsvector` + `pg_trgm` for search. No Meilisearch/Scout — `SCOUT_*`/`MEILISEARCH_*` keys must not exist.
+### 1.2 Consistency: mimic the sibling
 
-## Frontend conventions (`apps/web`)
+- Before any endpoint, file, component, or test: open the **nearest sibling** doing the same kind of work and copy structure, naming, and patterns **exactly**.
+- **One way only.** If two existing conventions conflict, follow the **majority**, apply it, mention the conflict — never invent a hybrid.
+- Authority = existing code + this file. `docs/` may be stale — verify against code first.
 
-- **Structure**: `src/app` = thin route shells (5–7 lines) delegating to `src/features/<name>/`. Shared `unwrap`/`withAuth` live in `src/lib/api-client.ts`. Feature anatomy: kebab-case `*-page|tab|dialog.tsx` + `components/` for large pieces. Kebab-case filenames; no barrel files.
-- **Data fetching**: only orval-generated functions. `unwrap()` inside `queryFn`/`mutationFn` + `withAuth()` headers — never hand-roll envelope/status checks. One key → one `queryFn` → one type shape.
-- **Query keys**: plural string literals — `["users"]`, `["products"]`. Never template-build keys (the `${entity}s` bug), never reuse a key with a different shape.
-- **Errors**: no per-mutation `onError` toasts — the global `MutationCache` in `providers.tsx` toasts the API `message`; opt out with `meta: { silent: true }` only when the form shows the error inline (e.g. login). All mutations use `useMutation` — no manual `saving` + try/catch state.
-- **Mutations**: invalidate the exact literal keys in `onSuccess`.
-- **UI**: shadcn `components/ui` + Tailwind tokens only; one `cn` source; one Toaster (sonner); no raw palette classes or inline gradient styles. `"use client"` only where hooks/browser APIs are needed.
-- **Forms**: UX-only hints are allowed; the API response is the source of truth.
+### 1.3 Core vs modules
 
-## Verification (run before finishing)
+| Layer | Location | Contents |
+| --- | --- | --- |
+| **Core** | `apps/api/app/` | Auth, Users, Health, shared kernel (CorrelationId, error envelope, `BaseRepository`, `ApiResponse`). Never a nwidart module. |
+| **Business** | `apps/api/Modules/<Name>/` | Bounded contexts only (Procurement, HR, …). Each module gets `docs/modules/<name>.md` **before** build. |
 
-- **API**: PHP 8.4+. After PHP changes: `vendor/bin/pint --dirty --format agent`, then the narrowest tests: `php artisan test --compact Modules/<X>/Tests/Feature/<File>.php` or `tests/Feature/<File>.php` for core. Tests run against real PostgreSQL (`hitachi_test`), never SQLite — `tsvector`/`pg_trgm`/`jsonb` are not exercisable on SQLite.
-- **Web**: in `apps/web`: `pnpm exec tsc --noEmit` && `pnpm exec eslint src`. If typecheck errors point at `.next/types/validator.ts`, delete `.next/types` (gitignored, stale build output) and rerun.
-- **Contract change**: start the API on `:8000`, run `generate-client` in `apps/web`, then diff `src/lib/api/**` — expect only the changes your API edit implies.
-- Husky pre-commit runs `vendor/bin/pint --test`, `vendor/bin/deptrac`, web `eslint` + `tsc`.
-- Note: `vendor/bin/phpstan` is temporarily skipped (larastan v3.15.0 references the undefined `LARAVEL_VERSION` on Laravel 13). Re-enable `composer stan` once larastan supports Laravel 13.
+---
 
-## Testing
+## 2. API conventions (`apps/api`)
 
-- Pest style `it('...', fn () => ...)` feature tests; assert the envelope (`data.*`, `statusCode`).
-- **Never delete a failing test** — update it to the new contract when behavior intentionally changes.
-- New entities get a factory + seeder; prefer factories over raw `Model::create` in tests once they exist.
-- Feature tests live in `tests/Feature/` for core; `Modules/<X>/Tests/Feature/` for business modules.
+### Structure
 
-## Known inconsistencies (do not copy — fix opportunistically when already in the area)
+```
+Modules/<Name>/
+  Http/{Controllers,Requests,Resources}
+  Models/  Policies/  Repositories/  Services/
+  Providers/  Database/{Migrations,Factories}
+  routes/api.php
+  Tests/Feature/
+```
 
-- None yet for Phase 0. When the first business module lands, avoid reproducing procurement-system debt (inline validation without FormRequest, 422 without `errors`, raw snake_case model returns, client-side-only filters, two `cn` import sources, hardcoded English strings).
+No new top-level folders. Core stays in `app/`. Module root maps namespace (`app_folder` = `''`); migrations live in `Database/Migrations`.
+
+### Endpoint recipe (always this order)
+
+1. `Route::apiResource` inside `prefix('v1/...')` + `auth:sanctum`
+2. `Store*` / `Update*` FormRequest — validation only; `authorize()` returns `true`
+3. `$this->authorize()` with a Policy
+4. Repository for reads; Service for multi-model / business writes
+5. `*Resource` for output (camelCase only here)
+
+Shared business logic → **one** Service, never copied across controllers.
+
+### Response contract
+
+- Success: `{data}` (201 for creates) via `ApiResponse::success` or implicit Resource wrap; list adds `{meta: {page, perPage, total}}`.
+- Errors: always `{statusCode, message, error, correlationId[, errors]}` from central renderer — never hand-built 422s that omit `errors`.
+- Request payloads: **snake_case**. Responses: **camelCase through Resources only** (never raw Eloquent). Exceptions: OAuth token, health probe.
+- Codes/IDs/defaults (`PR-HEC001`, `short_code`, …) generated **server-side only**.
+
+### Models & database
+
+- Domain entities: `HasUlids` + `SoftDeletes` + `#[Fillable]`; stamp `created_by` / `updated_by`. **No `entity_id`.**
+- PostgreSQL 17 (`pgsql`). Native `jsonb`; `tsvector` + `pg_trgm` for search. **No** Meilisearch/Scout — `SCOUT_*` / `MEILISEARCH_*` must not exist.
+- Index for every filter/sort column you ship; unique constraints on business codes.
+
+### Performance (enterprise bar)
+
+| Scenario | Required pattern |
+| --- | --- |
+| Index/list | Select needed columns only; eager-load minimal relations (`id,name`); **do not** load full child grids |
+| Detail | One query + ordered children + relations |
+| Multi-model write | Single `DB::transaction` |
+| Bulk children | One bulk `insert` (not N×`create`) when rewriting lists |
+| Code generation | Unique constraint + short retry on race |
+| N+1 | Forbidden — eager load or aggregate in the query |
+
+---
+
+## 3. Frontend conventions (`apps/web`)
+
+| Area | Rule |
+| --- | --- |
+| **Structure** | `src/app` = thin shells (5–7 lines) → `src/features/<name>/`. Shared `unwrap`/`withAuth` in `src/lib/api-client.ts`. Kebab-case `*-page\|tab\|dialog.tsx` + `components/`. No barrel files. |
+| **Data fetching** | Only orval functions. `unwrap()` inside `queryFn`/`mutationFn` + `withAuth()`. One key → one `queryFn` → one type. |
+| **Query keys** | Plural string literals: `["users"]`. Never template-build (`${entity}s`). Never reuse a key with a different shape. |
+| **Errors** | No per-mutation `onError` toasts — global `MutationCache` in `providers.tsx` shows API `message`. Opt out with `meta: { silent: true }` only when the form shows the error inline. All mutations use `useMutation` — no manual `saving` + try/catch. |
+| **Mutations** | Invalidate the exact literal keys in `onSuccess`. |
+| **UI** | shadcn `components/ui` + Tailwind tokens only. One `cn`. One Toaster (sonner). No raw palette / inline gradients. `"use client"` only when hooks/browser APIs are needed. |
+| **Forms** | UX-only hints allowed; API response is authoritative. |
+
+---
+
+## 4. Coding consistency
+
+| Topic | Pattern |
+| --- | --- |
+| **Filenames** | Kebab-case files; PascalCase classes; `StoreXRequest`, `XResource`, `XService`, `XRepository`, `XPolicy`. |
+| **When → Service** | Logic spans multiple models, or is reused by more than one controller → extract to **one** `Services/XService.php`. |
+| **When → Repository** | Read/filter/pagination queries live in Repository. Writes that are single-model may stay on the model/service. |
+| **Validation** | Always FormRequest for endpoint payloads. No inline `validate()` in controllers for business endpoints. |
+| **Comments** | Only for **why** / non-obvious constraints. Never narrate what the code obviously does. |
+| **Tests** | Pest `it('does X', fn () => …)`; assert envelope (`data.*`, `statusCode`). Prefer factories over raw `Model::create`. |
+| **i18n** | No hardcoded user-facing English in new UI — use `messages/{en,km}.json` keys. |
+| **Naming in APIs** | Route params snake_case (`purchase_request`); JSON keys camelCase (via Resource). |
+
+---
+
+## 5. Verification (run before finishing)
+
+### API
+
+```sh
+vendor/bin/pint --dirty --format agent
+vendor/bin/deptrac
+php artisan test --compact Modules/<X>/Tests/Feature/<File>.php   # or tests/Feature/<File>.php
+```
+
+- PHP 8.4+. Tests use real PostgreSQL `hitachi_test` — **never SQLite**.
+- Contract change: API on `:8000` → `pnpm generate-client` in `apps/web` → diff `src/lib/api/**`.
+- Husky pre-commit: `pint --test`, `deptrac`, web `eslint` + `tsc`.
+- `vendor/bin/phpstan` skipped (larastan vs Laravel 13) — re-enable when fixed.
+
+### Web (`apps/web`)
+
+```sh
+pnpm exec tsc --noEmit
+pnpm exec eslint src
+```
+
+If errors point at `.next/types/validator.ts`: delete `.next/types` (stale, gitignored) and rerun.
+
+---
+
+## 6. Testing
+
+- Feature tests: Pest `it('...', fn () => ...)`. Assert the envelope.
+- **Never delete a failing test** — update it when the contract intentionally changes.
+- New entity → factory (+ seeder). Prefer factories in tests.
+- Core: `tests/Feature/`. Modules: `Modules/<X>/Tests/Feature/`.
+
+---
+
+## 7. Known inconsistencies (do not copy — fix when already in the area)
+
+- MinIO optional (compose profile `minio`); core uses `FILESYSTEM_DISK=local`.
+- `artisan serve` strips non-whitelisted env; api container runs `php -S` from `public/` so compose `DB_HOST`/`REDIS_HOST` reach the app.
+- Avoid procurement-system debt: inline validation without FormRequest, 422 without `errors`, raw snake_case model returns, client-only filters, two `cn` sources, hardcoded English.
+
+---
+
+## Quick reference (cheat sheet)
+
+```
+ULID + SoftDeletes + #[Fillable]     → domain models
+Has no entity_id                      → single-tenant
+Route::apiResource + v1 + sanctum     → endpoints
+FormRequest → authorize → Policy      → write path
+Repository (reads) + Service (writes) → persistence
+*Resource camelCase / snake_case body → casing
+ApiResponse::success / central errors → envelope
+Mimic nearest sibling                 → consistency
+Lean list · transaction · bulk insert  → performance
+pint → deptrac → test                 → done
+```

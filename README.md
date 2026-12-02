@@ -1,6 +1,6 @@
 # hitachi-project
 
-Single-tenant procurement system — Laravel 13 (PHP 8.4) + PostgreSQL 17 + Next.js 16.
+Hitachi single-tenant business system — Laravel 13 (PHP 8.4) + PostgreSQL 17 + Next.js 16.
 
 Foundation copied from `procurement-system`, adapted for **PostgreSQL** (native FTS) and **single-tenancy** (no entity scoping).
 
@@ -22,16 +22,18 @@ hitachi-project/
 ## Quick start
 
 ```bash
-docker compose up -d
+docker compose up -d postgres redis   # infra (MinIO optional: --profile minio)
+pnpm dev:api                          # starts api (+ postgres/redis) in Docker
+pnpm dev:web                          # Next.js on :3000
+# one-time inside the api container:
 docker compose exec api composer install
 docker compose exec api php artisan key:generate
 docker compose exec api php artisan migrate --seed
-pnpm install
-pnpm dev:web
 ```
 
 - API: http://localhost:8000 (health: `/api/health`, docs: `/docs/api`)
 - Web: http://localhost:3000
+- Object storage: MinIO is **optional** (profile `minio`); core uses `FILESYSTEM_DISK=local`.
 
 ## Quality gates
 

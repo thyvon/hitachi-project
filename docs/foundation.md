@@ -78,7 +78,7 @@ Two frontend rules added by this revision:
 |---|---|---|
 | Containers | Docker + Docker Compose | Unchanged |
 | Reverse proxy | NGINX / NGINX Proxy Manager | Unchanged |
-| Object storage | MinIO | Unchanged — Laravel's `Storage` facade has a native S3-compatible driver; point it at MinIO. This is *simpler* than the original's hand-rolled `IStorageService`, since presigned URLs are a built-in method on the disk (`Storage::disk('minio')->temporaryUrl(...)`) |
+| Object storage | MinIO | Optional (compose profile `minio`; core uses `FILESYSTEM_DISK=local`). Laravel's `Storage` facade has a native S3-compatible driver for when object storage is needed — presigned URLs via `Storage::disk('minio')->temporaryUrl(...)` |
 | CI/CD | GitHub Actions | Unchanged |
 | Monorepo tool | pnpm workspaces | **pnpm workspaces for `apps/web` only**; Laravel is not a Node project and doesn't join a pnpm workspace. See §4 for the resulting repo layout |
 | Lint / format | ESLint + Prettier + Husky + lint-staged | **Laravel Pint** (PHP-CS-Fixer wrapper, official) + **Larastan** (PHPStan for Laravel) on the backend; ESLint/Prettier unchanged on the frontend; Husky stays at the repo root and simply also runs `composer pint --test` and `composer stan` |
@@ -376,7 +376,7 @@ Phase intent, ordering, and exit criteria are **unchanged** from the original Ne
 - [ ] `README.md` with a working "clone to running in 3 commands" section covering both toolchains
 
 **Environment**
-- [ ] Docker Compose: **PostgreSQL 17**, Redis 7.4, MinIO, api, web (no Meilisearch)
+- [ ] Docker Compose: **PostgreSQL 17**, Redis 7.4, MinIO (optional profile), api, web (no Meilisearch)
 - [ ] `.env.example` with a boot-time config validation check — including CORS origins and `SANCTUM_STATEFUL_DOMAINS` from day one
 - [ ] `pg_trgm` extension migration ready for search-bearing tables (added with first search feature)
 - [ ] Seed: roles, units of measure, action types, one admin user (Laravel seeders)
@@ -391,7 +391,7 @@ Phase intent, ordering, and exit criteria are **unchanged** from the original Ne
 - [ ] Scramble wired at `/docs`, explicitly configured to scan each module's `routes/api.php` (Scramble does not pick up nwidart module routes by default)
 - [ ] `PaginatedResource`, `TransitionGuard` base
 - [ ] `DocumentNumberService` (§7.2)
-- [ ] MinIO disk configured via Laravel's native S3-compatible filesystem driver, presigned URLs via `temporaryUrl()`
+- [ ] MinIO disk (optional profile `minio`) via Laravel's native S3-compatible filesystem driver, presigned URLs via `temporaryUrl()`; core defaults to `FILESYSTEM_DISK=local`
 - [ ] Horizon wired with one demo job
 
 **Web skeleton**

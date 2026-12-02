@@ -297,7 +297,8 @@ services:
       - "6379:6379"
 
   minio:
-    image: minio/minio:latest
+    profiles: ["minio"]
+    image: quay.io/minio/minio:latest
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
@@ -324,7 +325,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-    command: php artisan serve --host=0.0.0.0 --port=8000
+    command: sh -c 'cd public && exec php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'
 
   web:
     image: node:22-alpine
@@ -739,11 +740,13 @@ QUEUE_CONNECTION=redis
 CACHE_STORE=redis
 SESSION_DRIVER=redis
 
-FILESYSTEM_DISK=minio
-MINIO_KEY=minioadmin
-MINIO_SECRET=minioadmin
-MINIO_BUCKET=hitachi
-MINIO_ENDPOINT=http://minio:9000
+FILESYSTEM_DISK=local
+# When enabling MinIO (compose profile `minio`):
+# FILESYSTEM_DISK=minio
+# MINIO_KEY=minioadmin
+# MINIO_SECRET=minioadmin
+# MINIO_BUCKET=hitachi
+# MINIO_ENDPOINT=http://minio:9000
 
 SANCTUM_STATEFUL_DOMAINS=localhost:3000
 ```
@@ -764,7 +767,7 @@ The boot-time validator in §7.3 checks that every key it lists is present and n
 
 Exit criteria for "the scaffold is done" — deliberately identical to the exit criteria in `foundation.md` §8.1, repeated here because this document is what actually gets you there:
 
-- [ ] `docker compose up -d` brings up **postgres**, redis, minio, api, web with no errors
+- [ ] `docker compose up -d postgres redis` + `pnpm dev:api` brings up **postgres**, redis, api (MinIO optional via `--profile minio`) with no errors
 - [ ] `GET /api/health` returns 200 from the API directly
 - [ ] `GET /health` is callable from the web app through the **Orval-generated** client (not a hand-written `fetch` call) — proves the contract-first pipeline works end to end
 - [ ] Both CI jobs (`api`, `web`) pass on an empty PR that changes nothing but a comment
