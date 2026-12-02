@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import {
   procurementSupplierEvaluationsShow,
   procurementSupplierEvaluationsStore,
@@ -23,25 +23,23 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { RequiredMark } from "@/components/required-mark";
-import {
-  LineItemsTable,
-  cellInputClass,
-  cellInputRightClass,
-  cellTextareaClass,
-} from "@/components/line-items-table";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
-import { cn, formatMoney } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils";
 import { useMe } from "@/hooks/use-me";
 import { SubmitApprovalPanel } from "@/features/approvals/components/submit-approval-panel";
 import { useApprovalSubmit } from "@/features/approvals/use-approval-submit";
 import { SUPPLIER_EVALUATION_SUBJECT } from "@/features/approvals/approval-types";
 import { SupplierEvaluationFormSkeleton } from "./components/supplier-evaluation-form-skeleton";
 import {
+  SupplierEvaluationMatrix,
+  type SupplierMatrixValue,
+} from "./components/supplier-evaluation-matrix";
+import {
   EMPTY_LINE,
   EMPTY_SUPPLIER,
+  alignPrices,
   fieldLabelClass,
   hasLineError,
   hasSupplierError,
@@ -57,26 +55,7 @@ type SupplierEvaluationFormValue = {
   subject: string;
   evaluationDate: Date | undefined;
   note: string;
-  lines: LineForm[];
-  suppliers: SupplierForm[];
-  /** [supplierIndex][lineIndex] — the raw unit price of every cell. */
-  prices: string[][];
-  recommendedIndex: number | null;
-};
-
-/** Keeps the price grid rectangular after a line or supplier is added/removed. */
-function alignPrices(
-  prices: string[][],
-  supplierCount: number,
-  lineCount: number
-): string[][] {
-  return Array.from({ length: supplierCount }, (_, supplierIndex) =>
-    Array.from(
-      { length: lineCount },
-      (_, lineIndex) => prices[supplierIndex]?.[lineIndex] ?? ""
-    )
-  );
-}
+} & SupplierMatrixValue;
 
 const EMPTY_FORM: SupplierEvaluationFormValue = {
   subject: "",
@@ -120,13 +99,20 @@ function toForm(
     subject: resource.subject,
     evaluationDate: toDate(resource.evaluationDate),
     note: resource.note ?? "",
-    lines:
-      lines.length > 0 ? lines : [{ ...EMPTY_LINE }],
+    lines: lines.length > 0 ? lines : [{ ...EMPTY_LINE }],
     suppliers:
       suppliers.length >= 2
         ? suppliers
-        : [...suppliers, { ...EMPTY_SUPPLIER, supplierName: "" }].slice(0, 2),
-    prices: alignPrices(prices, Math.max(suppliers.length, 2), lines.length),
+        : [
+            ...suppliers,
+            { ...EMPTY_SUPPLIER },
+            { ...EMPTY_SUPPLIER },
+          ].slice(0, 2),
+    prices: alignPrices(
+      prices,
+      Math.max(suppliers.length, 2),
+      Math.max(lines.length, 1)
+    ),
     recommendedIndex: recommendedIndex >= 0 ? recommendedIndex : null,
   };
 }
@@ -176,78 +162,14 @@ export function SupplierEvaluationForm({
   const patch = (changes: Partial<SupplierEvaluationFormValue>) =>
     setForm((current) => ({ ...current, ...changes }));
 
-  const patchLine = (index: number, changes: Partial<LineForm>) =>
-    setForm((current) => ({
-      ...current,
-      lines: current.lines.map((line, i) =>
-        i === index ? { ...line, ...changes } : line
-      ),
-    }));
-
-  const patchPrice = (supplierIndex: number, lineIndex: number, value: string) =>
-    setForm((current) => ({
-      ...current,
-      prices: current.prices.map((row, si) =>
-        si === supplierIndex
-          ? row.map((cell, li) => (li === lineIndex ? value : cell))
-          : row
-      ),
-    }));
-
-  const patchSupplier = (
-    index: number,
-    changes: Partial<SupplierForm>
+  const patchMatrix = (
+    next:
+      | SupplierMatrixValue
+      | ((prev: SupplierMatrixValue) => SupplierMatrixValue)
   ) =>
-    setForm((current) => ({
-      ...current,
-      suppliers: current.suppliers.map((supplier, i) =>
-        i === index ? { ...supplier, ...changes } : supplier
-      ),
-    }));
-
-  const removeLine = (index: number) =>
-    setForm((current) => ({
-      ...current,
-      lines: current.lines.filter((_, i) => i !== index),
-      prices: alignPrices(
-        current.prices.map((row) => row.filter((_, li) => li !== index)),
-        current.suppliers.length,
-        current.lines.length - 1
-      ),
-    }));
-
-  const addLine = () =>
-    setForm((current) => ({
-      ...current,
-      lines: [...current.lines, { ...EMPTY_LINE }],
-      prices: alignPrices(current.prices, current.suppliers.length, current.lines.length + 1),
-    }));
-
-  const addSupplier = () =>
-    setForm((current) => ({
-      ...current,
-      suppliers: [...current.suppliers, { ...EMPTY_SUPPLIER }],
-      prices: alignPrices(current.prices, current.suppliers.length + 1, current.lines.length),
-    }));
-
-  const removeSupplier = (index: number) =>
-    setForm((current) => {
-      const suppliers = current.suppliers.filter((_, i) => i !== index);
-      const prices = current.prices.filter((_, i) => i !== index);
-      const recommended =
-        current.recommendedIndex === index
-          ? null
-          : current.recommendedIndex !== null &&
-              current.recommendedIndex > index
-            ? current.recommendedIndex - 1
-            : current.recommendedIndex;
-      return {
-        ...current,
-        suppliers,
-        prices: alignPrices(prices, suppliers.length, current.lines.length),
-        recommendedIndex: recommended,
-      };
-    });
+    setForm((current) =>
+      typeof next === "function" ? { ...current, ...next(current) } : { ...current, ...next }
+    );
 
   const qtyList = form.lines.map((line) => line.qty);
   const lineCount = form.lines.length;
@@ -425,174 +347,23 @@ export function SupplierEvaluationForm({
         <Card size="sm" className="mt-4 min-w-0">
           <CardHeader>
             <CardTitle>
-              {t("suppliers")} <RequiredMark />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="min-w-0 space-y-2">
-            {form.suppliers.map((supplier, index) => (
-              <div
-                key={index}
-                className="flex flex-wrap items-center gap-3 border border-border p-2"
-              >
-                <span className="w-6 shrink-0 text-center text-sm text-muted-foreground">
-                  {index + 1}
-                </span>
-                <Input
-                  value={supplier.supplierName}
-                  onChange={(e) => patchSupplier(index, { supplierName: e.target.value })}
-                  placeholder={t("supplierName")}
-                  aria-label={`${t("supplierName")} ${index + 1}`}
-                  className="min-w-44 flex-1"
-                />
-                <Input
-                  value={supplier.paymentTerms}
-                  onChange={(e) => patchSupplier(index, { paymentTerms: e.target.value })}
-                  placeholder={t("paymentTerms")}
-                  aria-label={`${t("paymentTerms")} ${index + 1}`}
-                  className="min-w-44 flex-1"
-                />
-                <label className="flex cursor-pointer items-center gap-1.5 text-sm">
-                  <Checkbox
-                    checked={form.recommendedIndex === index}
-                    onCheckedChange={(checked) =>
-                      patch({ recommendedIndex: checked === true ? index : null })
-                    }
-                    aria-label={t("recommended")}
-                  />
-                  {t("recommended")}
-                </label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeSupplier(index)}
-                  disabled={locked || form.suppliers.length <= 2}
-                  aria-label={t("removeSupplier")}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
-            ))}
-
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              onClick={addSupplier}
-              disabled={locked}
-            >
-              <Plus className="size-3" />
-              {t("addSupplier")}
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card size="sm" className="mt-4 min-w-0">
-          <CardHeader>
-            <CardTitle>
               {t("matrix")} <RequiredMark />
             </CardTitle>
           </CardHeader>
           <CardContent className="min-w-0">
-            <LineItemsTable
-              minWidth={320 + form.suppliers.length * 176}
-              columns={[
-                {
-                  key: "description",
-                  label: t("description"),
-                  required: true,
-                  cell: (line, index) => (
-                    <Textarea
-                      value={line.description}
-                      onChange={(e) =>
-                        patchLine(index, { description: e.target.value })
-                      }
-                      placeholder={t("description")}
-                      aria-label={t("description")}
-                      rows={1}
-                      className={cellTextareaClass}
-                    />
-                  ),
-                },
-                {
-                  key: "qty",
-                  label: t("qty"),
-                  width: "w-24",
-                  align: "right",
-                  required: true,
-                  cell: (line, index) => (
-                    <Input
-                      type="number"
-                      min={0}
-                      step="any"
-                      inputMode="decimal"
-                      value={line.qty}
-                      onChange={(e) => patchLine(index, { qty: e.target.value })}
-                      aria-label={t("qty")}
-                      className={cn(cellInputRightClass, "w-full")}
-                    />
-                  ),
-                },
-                ...form.suppliers.map((supplier, supplierIndex) => ({
-                  key: `price-${supplierIndex}`,
-                  label: supplier.supplierName.trim() ||
-                    `${t("supplierName")} ${supplierIndex + 1}`,
-                  width: "w-44",
-                  align: "right" as const,
-                  required: true,
-                  cell: (_line: LineForm, lineIndex: number) => (
-                    <Input
-                      type="number"
-                      min={0}
-                      step="any"
-                      inputMode="decimal"
-                      value={form.prices[supplierIndex]?.[lineIndex] ?? ""}
-                      onChange={(e) =>
-                        patchPrice(supplierIndex, lineIndex, e.target.value)
-                      }
-                      aria-label={`${t("unitPrice")} ${supplierIndex + 1}`}
-                      className={cn(cellInputRightClass, "w-full")}
-                    />
-                  ),
-                })),
-                {
-                  key: "remark",
-                  label: t("remark"),
-                  width: "w-40",
-                  cell: (line, index) => (
-                    <Input
-                      value={line.remark}
-                      onChange={(e) => patchLine(index, { remark: e.target.value })}
-                      placeholder={t("remark")}
-                      aria-label={t("remark")}
-                      className={cn(cellInputClass, "w-full")}
-                    />
-                  ),
-                },
-              ]}
-              rows={form.lines}
-              rowKey={(_, index) => String(index)}
-              showIndex
-              disabled={locked}
-              onRemove={removeLine}
-              removeLabel={t("removeLine")}
-              summary={form.suppliers.map((supplier, index) => ({
-                key: `total-${index}`,
-                label: `${supplier.supplierName.trim() || `${t("supplierName")} ${index + 1}`} · ${t("total")}`,
-                value: formatMoney(supplierTotals[index] ?? 0, "USD"),
-                strong: form.recommendedIndex === index,
-              }))}
-              footerLeading={
-                <Button type="button" size="xs" onClick={addLine} disabled={locked}>
-                  <Plus className="size-3" />
-                  {t("addLine")}
-                </Button>
-              }
+            <SupplierEvaluationMatrix
+              value={{
+                lines: form.lines,
+                suppliers: form.suppliers,
+                prices: form.prices,
+                recommendedIndex: form.recommendedIndex,
+              }}
+              onChange={patchMatrix}
             />
 
-            <div className="mt-3 flex items-center gap-2">
-              <Label className={fieldLabelClass}>{t("awardedTotal")}</Label>
-              <span className="text-sm font-semibold tabular-nums">
+            <div className="mt-3 flex items-center justify-between gap-2 border border-t-0 border-border bg-muted/20 p-2 text-xs">
+              <span className="font-bold">{t("awardedTotal")}</span>
+              <span className="font-semibold tabular-nums">
                 {formatMoney(awardedTotal, "USD")}
               </span>
             </div>

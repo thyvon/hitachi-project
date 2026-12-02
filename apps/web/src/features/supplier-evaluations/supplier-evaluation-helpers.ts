@@ -70,3 +70,17 @@ export function hasLineError(line: LineForm): boolean {
 export function hasSupplierError(supplier: SupplierForm): boolean {
   return !supplier.supplierName.trim();
 }
+
+/** Keeps the price grid rectangular after a line or supplier is added/removed. */
+export function alignPrices(
+  prices: string[][],
+  supplierCount: number,
+  lineCount: number
+): string[][] {
+  return Array.from({ length: supplierCount }, (_, supplierIndex) =>
+    Array.from(
+      { length: lineCount },
+      (_, lineIndex) => prices[supplierIndex]?.[lineIndex] ?? ""
+    )
+  );
+}

@@ -284,7 +284,12 @@
       "addLine": "Add line",
       "removeLine": "Remove line",
       "created": "Supplier evaluation created",
-      "updated": "Supplier evaluation updated"
+      "updated": "Supplier evaluation updated",
+      "no": "No",
+      "supplierGroup": "Supplier {n}",
+      "lineTotal": "Line Total",
+      "totalAmount": "Total Amount",
+      "recommendedHint": "Tick a supplier to recommend it."
     }
   },
   "approvals": {
