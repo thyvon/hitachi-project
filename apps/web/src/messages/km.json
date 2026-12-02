@@ -289,7 +289,9 @@
       "supplierGroup": "អ្នកផ្គត់ផ្គង់ {n}",
       "lineTotal": "ចំនួនតាមជួរ",
       "totalAmount": "ចំនួនសរុប",
-      "recommendedHint": "គូសជ្រើសអ្នកផ្គត់ផ្គង់ដែលត្រូវណែនាំ។"
+      "recommendedHint": "គូសជ្រើសអ្នកផ្គត់ផ្គង់ដែលត្រូវណែនាំ។",
+      "price": "តម្លៃ",
+      "noted": "កំណត់៖"
     }
   },
   "approvals": {

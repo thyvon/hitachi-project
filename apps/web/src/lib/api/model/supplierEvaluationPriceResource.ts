@@ -10,4 +10,6 @@ export interface SupplierEvaluationPriceResource {
   lineId: string;
   unitPrice: number;
   lineTotal: number;
+  /** @nullable */
+  expression: string | null;
 }

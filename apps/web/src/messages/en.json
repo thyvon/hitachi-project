@@ -285,11 +285,13 @@
       "removeLine": "Remove line",
       "created": "Supplier evaluation created",
       "updated": "Supplier evaluation updated",
-      "no": "No",
+      "no": "No.",
       "supplierGroup": "Supplier {n}",
       "lineTotal": "Line Total",
       "totalAmount": "Total Amount",
-      "recommendedHint": "Tick a supplier to recommend it."
+      "recommendedHint": "Tick a supplier to recommend it.",
+      "price": "Price",
+      "noted": "Noted:"
     }
   },
   "approvals": {

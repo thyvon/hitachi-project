@@ -175,13 +175,13 @@ export function SupplierEvaluationMatrix({
             <col className="w-8" />
             <col className="w-[360px] print:w-auto" />
             <col className="w-15" />
-            <col className="w-40" />
             {suppliers.map((_, index) => (
               <Fragment key={`s-cols-${index}`}>
                 <col className="w-[140px]" />
                 <col className="w-[105px]" />
               </Fragment>
             ))}
+            <col className="w-40" />
           </colgroup>
           <thead>
             <tr>
@@ -193,9 +193,6 @@ export function SupplierEvaluationMatrix({
               </th>
               <th className={`${headCell} w-15`} rowSpan={3}>
                 {t("qty")} <RequiredMark />
-              </th>
-              <th className={`${headCell} w-40`} rowSpan={3}>
-                {t("remark")}
               </th>
               {suppliers.map((_, index) => (
                 <th
@@ -220,6 +217,9 @@ export function SupplierEvaluationMatrix({
                   </div>
                 </th>
               ))}
+              <th className={`${headCell} w-40`} rowSpan={3}>
+                {t("remark")}
+              </th>
             </tr>
             <tr>
               {suppliers.map((supplier, index) => (
@@ -314,17 +314,6 @@ export function SupplierEvaluationMatrix({
                     className="h-7 border-0 bg-background px-1.5 text-right text-xs shadow-none placeholder:text-xs md:text-xs"
                   />
                 </td>
-                <td className={bodyCell}>
-                  <Input
-                    value={line.remark}
-                    onChange={(e) =>
-                      patchLine(lineIndex, { remark: e.target.value })
-                    }
-                    placeholder={t("remark")}
-                    aria-label={t("remark")}
-                    className="h-7 border-0 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs"
-                  />
-                </td>
                 {suppliers.map((_, supplierIndex) => {
                   const unit = prices[supplierIndex]?.[lineIndex] ?? "";
                   const parsed = Number.parseFloat(unit);
@@ -355,6 +344,17 @@ export function SupplierEvaluationMatrix({
                     </Fragment>
                   );
                 })}
+                <td className={bodyCell}>
+                  <Input
+                    value={line.remark}
+                    onChange={(e) =>
+                      patchLine(lineIndex, { remark: e.target.value })
+                    }
+                    placeholder={t("remark")}
+                    aria-label={t("remark")}
+                    className="h-7 border-0 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs"
+                  />
+                </td>
               </tr>
             ))}
 
@@ -365,7 +365,7 @@ export function SupplierEvaluationMatrix({
                   key === "totalAmount" ? "border-t-2 border-border" : undefined
                 }
               >
-                <td className={`${bodyCell} bg-muted/20`} colSpan={4}>
+                <td className={`${bodyCell} bg-muted/20`} colSpan={3}>
                   <div className="flex items-center justify-between gap-2 pr-2 text-xs font-bold">
                     {key === "totalAmount" ? (
                       <Button
@@ -427,6 +427,8 @@ export function SupplierEvaluationMatrix({
                     </td>
                   );
                 })}
+                {/* The Remark column stays open through the criteria rows. */}
+                <td className={bodyCell} />
               </tr>
             ))}
           </tbody>
