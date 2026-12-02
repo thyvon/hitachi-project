@@ -47,6 +47,7 @@
     "users": "អ្នកប្រើប្រាស់",
     "procurement": "ផ្នែកលទ្ធកម្ម",
     "purchaseRequests": "សំណើទិញ",
+    "supplierEvaluations": "ការវាយតម្លៃអ្នកផ្គត់ផ្គង់",
     "signOut": "ចេញ",
     "approvals": "ការអនុម័ត"
   },
@@ -222,6 +223,70 @@
       "updated": "ធ្វើបច្ចុប្បន្នភាពសំណើទិញបានជោគជ័យ"
     }
   },
+  "supplierEvaluations": {
+    "columns": {
+      "code": "លេខកូដ",
+      "evaluationDate": "ថ្ងៃវាយតម្លៃ",
+      "subject": "ប្រធានបទ",
+      "totalAmount": "ចំនួនអ្នកឈ្នះ",
+      "status": "ស្ថានភាព"
+    },
+    "table": {
+      "title": "ការវាយតម្លៃអ្នកផ្គត់ផ្គង់",
+      "searchPlaceholder": "តម្រៀងតាមលេខកូដ...",
+      "allStatuses": "ស្ថានភាពទាំងអស់",
+      "draft": "ព្រាង",
+      "inReview": "កំពុងត្រួតពិនិត្យ",
+      "approved": "អនុម័ត",
+      "rejected": "បដិសេធ",
+      "returned": "ត្រឡប់មកវិញ",
+      "newTitle": "ការវាយតម្លៃអ្នកផ្គត់ផ្គង់ថ្មី",
+      "editTitle": "កែប្រែការវាយតម្លៃអ្នកផ្គត់ផ្គង់",
+      "editDescription": "ធ្វើបច្ចុប្បន្នភាពព្រាងមុនដាក់ស្នើ។",
+      "newDescription": "បង្កើតព្រាងប្រៀបធៀបតម្លៃ។",
+      "view": "មើល",
+      "edit": "កែប្រែ",
+      "deleteDocument": "លុប",
+      "deleteDocumentTitle": "លុបការវាយតម្លៃអ្នកផ្គត់ផ្គង់",
+      "deleteDocumentDescription": "តើអ្នកប្រាកដជាចង់លុប <strong>{name}</strong> ឬទេ? សកម្មភាពនេះមិនអាចប្រែក្រឡិតបានទេ។",
+      "cancel": "បោះបង់",
+      "deleting": "កំពុងលុប…",
+      "confirmDeleteDocument": "បាទ/ចាស លុប",
+      "deleted": "បានលុបការវាយតម្លៃអ្នកផ្គត់ផ្គង់។",
+      "openMenu": "បើកម៉ឺនុយ",
+      "loadFailed": "បរាជ័យក្នុងការផ្ទុកការវាយតម្លៃអ្នកផ្គត់ផ្គង់។",
+      "updatedAt": "បានធ្វើបច្ចុប្បន្នភាព",
+      "createdBy": "បង្កើតដោយ",
+      "print": "បោះពុម្ព"
+    },
+    "form": {
+      "back": "ត្រឡប់ក្រោយ",
+      "save": "រក្សាទុក",
+      "saving": "កំពុងរក្សាទុក…",
+      "code": "លេខកូដ",
+      "subject": "ប្រធានបទ",
+      "evaluationDate": "ថ្ងៃវាយតម្លៃ",
+      "note": "មតិយោបល់",
+      "awardedTotal": "ចំនួនអ្នកដែលបានជ្រើសរើស",
+      "recommended": "បានជ្រើសរើស",
+      "suppliers": "អ្នកផ្គត់ផ្គង់",
+      "supplierName": "ឈ្មោះអ្នកផ្គត់ផ្គង់",
+      "paymentTerms": "លក្ខខណ្ឌបង់ប្រាក់",
+      "addSupplier": "បន្ថែមអ្នកផ្គត់ផ្គង់",
+      "removeSupplier": "លុបអ្នកផ្គត់ផ្គង់",
+      "matrix": "ប្រៀបធៀបតម្លៃ",
+      "description": "ការពិពណ៌នា",
+      "qty": "ចំនួន",
+      "unitPrice": "តម្លៃឯកតា",
+      "amount": "ចំនួនទឹកប្រាក់",
+      "total": "សរុប",
+      "remark": "មតិយោបល់",
+      "addLine": "បន្ថែមជួរ",
+      "removeLine": "លុបជួរ",
+      "created": "បង្កើតការវាយតម្លៃអ្នកផ្គត់ផ្គង់បានជោគជ័យ",
+      "updated": "ធ្វើបច្ចុប្បន្នភាពការវាយតម្លៃអ្នកផ្គត់ផ្គង់បានជោគជ័យ"
+    }
+  },
   "approvals": {
     "title": "ការអនុម័ត",
     "description": "ប្រអប់ឯកសារសម្រាប់រាល់សំណើអនុម័ត។",
@@ -259,7 +324,8 @@
       "cancelled": "បានបោះបង់"
     },
     "subjects": {
-      "purchase_request": "សំណើទិញ"
+      "purchase_request": "សំណើទិញ",
+      "supplier_evaluation": "ការវាយតម្លៃអ្នកផ្គត់ផ្គង់"
     },
     "detail": {
       "back": "ត្រឡប់ទៅការអនុម័ត",

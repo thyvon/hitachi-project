@@ -6,6 +6,7 @@
  * entry here, mirroring the API registry entry.
  */
 import { getProcurementPurchaseRequestsPrintUrl } from "@/lib/api/purchase-request/purchase-request";
+import { getProcurementSupplierEvaluationsPrintUrl } from "@/lib/api/supplier-evaluation/supplier-evaluation";
 
 type ApprovalSubjectConfig = {
   /**
@@ -34,6 +35,12 @@ const APPROVAL_SUBJECTS: Record<string, ApprovalSubjectConfig> = {
     detailPath: (id) => `/purchase-requests/${id}`,
     resubmitPath: (id) => `/purchase-requests/${id}/edit`,
     printUrl: getProcurementPurchaseRequestsPrintUrl,
+  },
+  supplier_evaluation: {
+    documentQueryKey: ["supplierEvaluations"],
+    detailPath: (id) => `/supplier-evaluations/${id}`,
+    resubmitPath: (id) => `/supplier-evaluations/${id}/edit`,
+    printUrl: getProcurementSupplierEvaluationsPrintUrl,
   },
 };
 

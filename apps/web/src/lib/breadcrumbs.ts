@@ -11,6 +11,7 @@
 export const ROUTE_CRUMBS: Record<string, (string | null)[]> = {
   "/users": ["nav.users"],
   "/purchase-requests": ["nav.purchaseRequests"],
+  "/supplier-evaluations": ["nav.supplierEvaluations"],
   "/approvals": ["nav.approvals"],
 }
 
@@ -19,6 +20,7 @@ const SEGMENT_FALLBACKS: Record<string, string> = {
   dashboard: "nav.dashboard",
   users: "nav.users",
   "purchase-requests": "nav.purchaseRequests",
+  "supplier-evaluations": "nav.supplierEvaluations",
   approvals: "nav.approvals",
   settings: "breadcrumb.settings",
   list: "breadcrumb.list",

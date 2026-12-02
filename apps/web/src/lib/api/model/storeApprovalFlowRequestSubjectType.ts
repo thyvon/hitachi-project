@@ -13,4 +13,5 @@ export type StoreApprovalFlowRequestSubjectType = typeof StoreApprovalFlowReques
 
 export const StoreApprovalFlowRequestSubjectType = {
   purchase_request: 'purchase_request',
+  supplier_evaluation: 'supplier_evaluation',
 } as const;

@@ -50,7 +50,10 @@ const navItems: NavItem[] = [
   {
     key: "procurement",
     icon: ShoppingBag,
-    children: [{ key: "purchaseRequests", href: "/purchase-requests" }],
+    children: [
+      { key: "purchaseRequests", href: "/purchase-requests" },
+      { key: "supplierEvaluations", href: "/supplier-evaluations" },
+    ],
   },
   { key: "users", href: "/users", icon: Users },
   { key: "approvals", href: "/approvals", icon: FileCheck2 },

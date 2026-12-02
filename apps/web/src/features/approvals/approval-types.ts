@@ -124,13 +124,16 @@ export type ApprovalRequestView = {
 
 export const PURCHASE_REQUEST_SUBJECT = "purchase_request";
 
-type SubjectLabelKey = "purchase_request";
+export const SUPPLIER_EVALUATION_SUBJECT = "supplier_evaluation";
+
+type SubjectLabelKey = "purchase_request" | "supplier_evaluation";
 
 type SubjectTranslator = (key: SubjectLabelKey) => string;
 
 function subjectLabels(t: SubjectTranslator): Record<string, string> {
   return {
     purchase_request: t("purchase_request"),
+    supplier_evaluation: t("supplier_evaluation"),
   };
 }
 
@@ -148,7 +151,10 @@ export function subjectLabel(
 }
 
 /** Every subject type the tray filter offers (mirrors subjectLabels). */
-export const SUBJECT_FILTER_VALUES: string[] = ["purchase_request"];
+export const SUBJECT_FILTER_VALUES: string[] = [
+  "purchase_request",
+  "supplier_evaluation",
+];
 
 /**
  * Every approval round ever submitted for a document, newest first —
