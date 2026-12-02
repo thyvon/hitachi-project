@@ -62,6 +62,24 @@ final class PrintFormatter
     }
 
     /**
+     * The price-comparison matrix's wide cell:
+     * `(1 Unit 2.38$) 155 Unit *2.38$=368.9$`. One rule, never branched —
+     * qty-1 rows print the full expression too. The PDF sheet and the API
+     * resource both call this, so the screen cannot drift from the paper.
+     */
+    public static function priceExpression(float|string $qty, float|string $unitPrice, float|string $lineTotal): string
+    {
+        $unit = self::numeric($unitPrice);
+
+        return sprintf(
+            '(1 Unit %1$s$) %2$s Unit *%1$s$=%3$s$',
+            $unit,
+            self::numeric($qty),
+            self::numeric($lineTotal),
+        );
+    }
+
+    /**
      * The money cells of the requisition form print the symbol flush left
      * and the amount flush right (`$ … 145.00`): splits `money()` on the
      * non-breaking space so the two halves stay the formatter's output —

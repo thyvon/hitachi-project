@@ -57,16 +57,30 @@ class SupplierEvaluationRepository extends BaseRepository implements SupplierEva
 
     public function findWithDetail(string $id): ?SupplierEvaluation
     {
-        /** @var SupplierEvaluation|null */
-        return $this->query()
-            ->with([
-                'lines' => fn ($q) => $q->orderBy('position'),
-                'quotations' => fn ($q) => $q->orderBy('position')->with([
-                    'prices' => fn ($prices) => $prices->orderBy('supplier_evaluation_line_id'),
-                ]),
-                'creator:id,name',
-            ])
-            ->find($id);
+        /** @var SupplierEvaluation|null $supplierEvaluation */
+        $supplierEvaluation = $this->query()->find($id);
+
+        return $supplierEvaluation === null ? null : $this->withDetail($supplierEvaluation);
+    }
+
+    /**
+     * The detail shape in one place: ordered lines, each supplier block with
+     * its cells, and every cell's line so its qty is at hand — the API's
+     * `expression` is derived from that qty, so both load sites must agree.
+     * Returns the same instance, loaded.
+     */
+    public function withDetail(SupplierEvaluation $supplierEvaluation): SupplierEvaluation
+    {
+        $supplierEvaluation->load([
+            'lines' => fn ($q) => $q->orderBy('position'),
+            'quotations' => fn ($q) => $q->orderBy('position')->with([
+                'prices' => fn ($prices) => $prices->orderBy('supplier_evaluation_line_id')
+                    ->with(['line:id,qty']),
+            ]),
+            'creator:id,name',
+        ]);
+
+        return $supplierEvaluation;
     }
 
     /**

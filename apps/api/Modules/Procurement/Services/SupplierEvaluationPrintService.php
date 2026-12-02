@@ -60,7 +60,7 @@ class SupplierEvaluationPrintService
                 $cells[$line['uid']] = [
                     'expression' => $unitPrice === null
                         ? null
-                        : $this->expression($line['qty'], $unitPrice, $lineTotal ?? 0.0),
+                        : PrintFormatter::priceExpression($line['qty'], $unitPrice, $lineTotal ?? 0.0),
                     'lineTotal' => $lineTotal,
                 ];
             }
@@ -103,22 +103,6 @@ class SupplierEvaluationPrintService
         PrintPageFooter::attach($pdf);
 
         return $pdf;
-    }
-
-    /**
-     * The wide cell of the matrix: `(1 Unit 2.38$) 155 Unit *2.38$=368.28$`.
-     * Always the full expression, including qty-1 rows — one rule, no branch.
-     */
-    private function expression(float $qty, float $unitPrice, float $lineTotal): string
-    {
-        $unit = PrintFormatter::numeric($unitPrice);
-
-        return sprintf(
-            '(1 Unit %1$s$) %2$s Unit *%1$s$=%3$s$',
-            $unit,
-            PrintFormatter::numeric($qty),
-            PrintFormatter::numeric($lineTotal),
-        );
     }
 
     /**

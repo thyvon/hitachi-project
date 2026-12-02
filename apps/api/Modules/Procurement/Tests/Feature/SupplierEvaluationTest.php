@@ -143,7 +143,10 @@ it('creates an evaluation with a server-generated code and every derived number'
         ->assertJsonPath('data.quotations.1.totalAmount', 432.5)
         ->assertJsonPath('data.quotations.0.prices.0.unitPrice', 2.38)
         ->assertJsonPath('data.quotations.0.prices.0.lineTotal', 368.9)
-        ->assertJsonPath('data.quotations.0.prices.1.lineTotal', 50);
+        ->assertJsonPath('data.quotations.0.prices.1.lineTotal', 50)
+        // The print sheet's wide cell ships with the cell itself.
+        ->assertJsonPath('data.quotations.0.prices.0.expression', '(1 Unit 2.38$) 155 Unit *2.38$=368.9$')
+        ->assertJsonPath('data.quotations.1.prices.1.expression', '(1 Unit 4.5$) 10 Unit *4.5$=45$');
 
     $evaluation = SupplierEvaluation::query()
         ->with(['quotations.prices', 'lines'])
@@ -184,7 +187,8 @@ it('recomputes a cell when its unit price changes on update', function () {
         ->assertOk()
         ->assertJsonPath('data.awardedTotal', 432.5)
         ->assertJsonPath('data.quotations.0.totalAmount', 515)
-        ->assertJsonPath('data.quotations.0.prices.0.lineTotal', 465);
+        ->assertJsonPath('data.quotations.0.prices.0.lineTotal', 465)
+        ->assertJsonPath('data.quotations.0.prices.0.expression', '(1 Unit 3$) 155 Unit *3$=465$');
 
     $evaluation = SupplierEvaluation::query()
         ->with('quotations.prices')

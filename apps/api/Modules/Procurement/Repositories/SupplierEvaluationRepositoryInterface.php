@@ -21,4 +21,10 @@ interface SupplierEvaluationRepositoryInterface extends RepositoryInterface
      * and print responses.
      */
     public function findWithDetail(string $id): ?SupplierEvaluation;
+
+    /**
+     * Same relation shape applied to a model that is already in hand (the
+     * detail response's fallback when the by-id lookup comes back empty).
+     */
+    public function withDetail(SupplierEvaluation $supplierEvaluation): SupplierEvaluation;
 }

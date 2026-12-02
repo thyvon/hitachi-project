@@ -98,17 +98,12 @@ class SupplierEvaluationController extends Controller
     }
 
     /**
-     * Detail shape: ordered lines plus each supplier block with its cells.
+     * Detail shape: ordered lines plus each supplier block with its cells —
+     * one relation tree, defined in the repository.
      */
     private function detail(SupplierEvaluation $supplierEvaluation): SupplierEvaluation
     {
         return $this->repo->findWithDetail($supplierEvaluation->getKey())
-            ?? $supplierEvaluation->load([
-                'lines' => fn ($q) => $q->orderBy('position'),
-                'quotations' => fn ($q) => $q->orderBy('position')->with([
-                    'prices' => fn ($prices) => $prices->orderBy('supplier_evaluation_line_id'),
-                ]),
-                'creator:id,name',
-            ]);
+            ?? $this->repo->withDetail($supplierEvaluation);
     }
 }
