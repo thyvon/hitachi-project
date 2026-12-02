@@ -63,4 +63,3 @@ jobs:
       - run: pnpm exec tsc --noEmit
       - run: pnpm build
 
-Two independent jobs, matching the two independent toolchains — neither blocks on the other, both block merge.

@@ -14,15 +14,18 @@
         "laravel/sanctum": "*",
         "laravel/tinker": "^3.0",
         "nwidart/laravel-modules": "^13.0",
+        "spatie/browsershot": "^5.4",
         "spatie/laravel-data": "^4.0",
         "spatie/laravel-health": "^1.40",
         "spatie/laravel-model-states": "^2.0",
+        "spatie/laravel-pdf": "^2.14",
         "spatie/laravel-permission": "^7.0"
     },
     "require-dev": {
         "deptrac/deptrac": "^4.7",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.10",
+        "laravel/boost": "^2.10",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
         "laravel/pint": "^1.27",

@@ -1,18 +1,27 @@
+# Dependency boundary rules.
+#
+# Core (`App`) is the shared kernel: every module may depend on it
+# (Controller, ApiResponse, User, BaseRepository, …). Modules must not
+# depend on each other's internals — add a forbidden layer pair when a
+# second business module lands (mirror procurement-system pattern).
 deptrac:
     paths:
         - app
         - Modules
+    exclude_files:
+        - '#.*[Tt]est.*#'
     layers:
         App:
             name: App
             collectors:
                 - type: classNameRegex
-                  value: '/App/'
+                  value: '/^App\\/'
         Modules:
             name: Modules
             collectors:
                 - type: classNameRegex
-                  value: '/Modules/'
+                  value: '/^Modules\\/'
     ruleset:
         App: []
-        Modules: []
+        Modules:
+            - App
