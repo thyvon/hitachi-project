@@ -38,7 +38,10 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Optional object storage — enable with: docker compose --profile minio up -d
+  # Core API uses FILESYSTEM_DISK=local; MinIO is not required for dev.
   minio:
+    profiles: ["minio"]
     image: quay.io/minio/minio:latest
     container_name: hitachi-minio
     command: server /data --console-address ":9001"
@@ -59,6 +62,45 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # PDF renderer for the print sheets (spatie/laravel-pdf, driver=gotenberg).
+  # Chromium-only variant: this app only converts HTML, so the LibreOffice
+  # payload in the full image is pure weight on disk and on pull time.
+  gotenberg:
+    image: gotenberg/gotenberg:9-chromium
+    container_name: hitachi-gotenberg
+    restart: unless-stopped
+    ports:
+      # Gotenberg has no authentication — keep it off the LAN; only processes
+      # on this host (host-run artisan, the dev API) may reach it.
+      - "127.0.0.1:3006:3000"
+    command:
+      - gotenberg
+      # Warm Chromium at boot so the first print of the day doesn't pay the
+      # cold start.
+      - --chromium-auto-start=true
+      # The print blades are static HTML — no script to run, so don't pay
+      # for a JS runtime per render.
+      - --chromium-disable-javascript=true
+      # Two renders at a time: the default of six concurrent Chromium
+      # contexts is what makes the container spike into multi-GB territory.
+      - --chromium-max-concurrency=2
+      # Fail cleanly before the PHP client's 30s abort — otherwise both
+      # sides race and the error body is lost.
+      - --api-timeout=25s
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - hitachi-network
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   api:
     build:
       context: .
@@ -66,7 +108,10 @@ services:
     container_name: hitachi-api
     restart: unless-stopped
     working_dir: /var/www/html
-    command: php artisan serve --host=0.0.0.0 --port=8000
+    # Run php -S from public/ (as artisan serve does) so compose env
+    # (DB_HOST/REDIS_HOST) reaches the worker — ServeCommand only passthroughs
+    # a variable whitelist and would drop them, falling back to .env 127.0.0.1.
+    command: sh -c 'cd public && exec php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -76,13 +121,16 @@ services:
     environment:
       DB_HOST: postgres
       REDIS_HOST: redis
+      # Docker-internal DNS — the host-side default in .env points at
+      # 127.0.0.1:3006 and only works outside the container.
+      GOTENBERG_URL: http://gotenberg:3000
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_started
-      minio:
-        condition: service_started
+      gotenberg:
+        condition: service_healthy
     networks:
       - hitachi-network
     logging:

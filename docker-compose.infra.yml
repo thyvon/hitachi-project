@@ -27,7 +27,41 @@ services:
     volumes:
       - hitachi_redis_data:/data
 
+  # PDF renderer for the print sheets (spatie/laravel-pdf, driver=gotenberg)
+  # — Chromium-only variant: this app only converts HTML, so the LibreOffice
+  # payload in the full image is pure weight on disk and on pull time.
+  gotenberg:
+    image: gotenberg/gotenberg:9-chromium
+    container_name: hitachi-gotenberg
+    restart: unless-stopped
+    ports:
+      # Gotenberg has no authentication — keep it off the LAN; only processes
+      # on this host (host-run artisan, the dev API) may reach it.
+      - "127.0.0.1:3006:3000"
+    command:
+      - gotenberg
+      # Warm Chromium at boot so the first print of the day doesn't pay the
+      # cold start.
+      - --chromium-auto-start=true
+      # The print blades are static HTML — no script to run, so don't pay
+      # for a JS runtime per render.
+      - --chromium-disable-javascript=true
+      # Two renders at a time: the default of six concurrent Chromium
+      # contexts is what makes the container spike into multi-GB territory.
+      - --chromium-max-concurrency=2
+      # Fail cleanly before the PHP client's 30s abort — otherwise both
+      # sides race and the error body is lost.
+      - --api-timeout=25s
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Optional: docker compose -f docker-compose.infra.yml --profile minio up -d
   minio:
+    profiles: ["minio"]
     image: quay.io/minio/minio:latest
     container_name: hitachi-minio
     command: server /data --console-address ":9001"
