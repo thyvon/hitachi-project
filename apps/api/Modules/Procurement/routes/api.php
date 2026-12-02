@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Procurement\Http\Controllers\PurchaseRequestController;
+use Modules\Procurement\Http\Controllers\SupplierEvaluationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -26,4 +27,12 @@ Route::prefix('v1/procurement')
             'purchase-requests/{purchase_request}/print',
             [PurchaseRequestController::class, 'print'],
         )->name('purchase-requests.print');
+
+        Route::apiResource('supplier-evaluations', SupplierEvaluationController::class)
+            ->parameters(['supplier-evaluations' => 'supplier_evaluation']);
+
+        Route::get(
+            'supplier-evaluations/{supplier_evaluation}/print',
+            [SupplierEvaluationController::class, 'print'],
+        )->name('supplier-evaluations.print');
     });

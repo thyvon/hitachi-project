@@ -1,0 +1,62 @@
+<?php
+
+namespace Modules\Procurement\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Procurement\Database\Factories\SupplierEvaluationPriceFactory;
+
+/**
+ * The item × supplier cell. `unit_price` is the only number a user enters;
+ * `line_total` is qty × unit_price, stamped by SupplierEvaluationService so
+ * the printed expression and the block totals can never drift.
+ *
+ * @property string $id
+ * @property string $supplier_evaluation_quotation_id
+ * @property string $supplier_evaluation_line_id
+ */
+#[Fillable([
+    'supplier_evaluation_id',
+    'supplier_evaluation_quotation_id',
+    'supplier_evaluation_line_id',
+    'unit_price',
+    'line_total',
+])]
+class SupplierEvaluationPrice extends Model
+{
+    /** @use HasFactory<SupplierEvaluationPriceFactory> */
+    use HasFactory, HasUlids, SoftDeletes;
+
+    protected static function newFactory(): SupplierEvaluationPriceFactory
+    {
+        return SupplierEvaluationPriceFactory::new();
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'unit_price' => 'decimal:4',
+            'line_total' => 'decimal:2',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<SupplierEvaluationQuotation, $this>
+     */
+    public function quotation(): BelongsTo
+    {
+        return $this->belongsTo(SupplierEvaluationQuotation::class, 'supplier_evaluation_quotation_id');
+    }
+
+    /**
+     * @return BelongsTo<SupplierEvaluationLine, $this>
+     */
+    public function line(): BelongsTo
+    {
+        return $this->belongsTo(SupplierEvaluationLine::class, 'supplier_evaluation_line_id');
+    }
+}

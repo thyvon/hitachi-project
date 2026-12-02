@@ -31,6 +31,8 @@ class PermissionSeeder extends Seeder
         'settings.manage',
         'purchase-requests.view',
         'purchase-requests.manage',
+        'supplier-evaluations.view',
+        'supplier-evaluations.manage',
         'approvals.view',
         'approvals.manage',
         'employee-profiles.view',

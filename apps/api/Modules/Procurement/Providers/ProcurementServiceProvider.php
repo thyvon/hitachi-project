@@ -8,11 +8,18 @@ use App\Services\ApprovalSubjectRegistry;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Modules\Procurement\Listeners\SyncPurchaseRequestApprovalStatus;
+use Modules\Procurement\Listeners\SyncSupplierEvaluationApprovalStatus;
 use Modules\Procurement\Models\PurchaseRequest;
 use Modules\Procurement\Models\PurchaseRequestLine;
+use Modules\Procurement\Models\SupplierEvaluation;
+use Modules\Procurement\Models\SupplierEvaluationLine;
+use Modules\Procurement\Models\SupplierEvaluationQuotation;
 use Modules\Procurement\Policies\PurchaseRequestPolicy;
+use Modules\Procurement\Policies\SupplierEvaluationPolicy;
 use Modules\Procurement\Repositories\PurchaseRequestRepository;
 use Modules\Procurement\Repositories\PurchaseRequestRepositoryInterface;
+use Modules\Procurement\Repositories\SupplierEvaluationRepository;
+use Modules\Procurement\Repositories\SupplierEvaluationRepositoryInterface;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class ProcurementServiceProvider extends ModuleServiceProvider
@@ -35,6 +42,7 @@ class ProcurementServiceProvider extends ModuleServiceProvider
         $this->registerBindings();
         $this->registerPolicies();
         $this->registerApprovalSubject();
+        $this->registerSupplierEvaluationSubject();
         $this->registerApprovalListener();
     }
 
@@ -44,11 +52,17 @@ class ProcurementServiceProvider extends ModuleServiceProvider
             PurchaseRequestRepositoryInterface::class,
             fn () => new PurchaseRequestRepository(new PurchaseRequest),
         );
+
+        $this->app->bind(
+            SupplierEvaluationRepositoryInterface::class,
+            fn () => new SupplierEvaluationRepository(new SupplierEvaluation),
+        );
     }
 
     private function registerPolicies(): void
     {
         Gate::policy(PurchaseRequest::class, PurchaseRequestPolicy::class);
+        Gate::policy(SupplierEvaluation::class, SupplierEvaluationPolicy::class);
     }
 
     /**
@@ -96,8 +110,59 @@ class ProcurementServiceProvider extends ModuleServiceProvider
         ]);
     }
 
+    /**
+     * Registration inversion: core never imports a module (deptrac `App: []`),
+     * so this module registers its own subject definition with the engine.
+     * USD only — no currency_column, so the raw awarded total reaches the
+     * flow bands unconverted.
+     */
+    private function registerSupplierEvaluationSubject(): void
+    {
+        ApprovalSubjectRegistry::register('supplier_evaluation', [
+            'model' => SupplierEvaluation::class,
+            'amount_column' => 'awarded_total',
+            'code_column' => 'code',
+            'permission' => 'supplier-evaluations.manage',
+            'submittable_statuses' => [
+                SupplierEvaluation::STATUS_DRAFT,
+                SupplierEvaluation::STATUS_RETURNED,
+            ],
+            'label' => 'Supplier Evaluation',
+            'snapshot' => fn (SupplierEvaluation $supplierEvaluation): array => [
+                'code' => $supplierEvaluation->code,
+                'status' => $supplierEvaluation->status,
+                'subject' => $supplierEvaluation->subject,
+                'evaluationDate' => $supplierEvaluation->evaluation_date?->format('Y-m-d'),
+                'note' => $supplierEvaluation->note,
+                'awardedTotal' => number_format((float) $supplierEvaluation->awarded_total, 2, '.', ''),
+                'recommendedSupplier' => $supplierEvaluation->recommendedQuotation?->supplier_name,
+                'suppliers' => $supplierEvaluation->quotations()
+                    ->orderBy('position')
+                    ->get()
+                    ->map(fn (SupplierEvaluationQuotation $quotation): array => [
+                        'supplierName' => $quotation->supplier_name,
+                        'paymentTerms' => $quotation->payment_terms,
+                        'totalAmount' => number_format((float) $quotation->total_amount, 2, '.', ''),
+                    ])
+                    ->values()
+                    ->all(),
+                'lines' => $supplierEvaluation->lines()
+                    ->orderBy('position')
+                    ->get()
+                    ->map(fn (SupplierEvaluationLine $line): array => [
+                        'description' => $line->description,
+                        'qty' => (float) $line->qty,
+                        'remark' => $line->remark,
+                    ])
+                    ->values()
+                    ->all(),
+            ],
+        ]);
+    }
+
     private function registerApprovalListener(): void
     {
         Event::listen(ApprovalStatusChanged::class, SyncPurchaseRequestApprovalStatus::class);
+        Event::listen(ApprovalStatusChanged::class, SyncSupplierEvaluationApprovalStatus::class);
     }
 }
