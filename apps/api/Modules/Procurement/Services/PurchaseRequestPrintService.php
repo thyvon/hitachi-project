@@ -44,7 +44,7 @@ class PurchaseRequestPrintService
             'companyKh' => (string) config('print.company_name_kh'),
             'addressLines' => (array) config('print.address_lines'),
             'tel' => (string) config('print.tel'),
-            'formNumber' => (string) config('print.form_number'),
+            'formNumber' => (string) (config('print.documents.purchase_request.form_number') ?: config('print.form_number')),
             'title' => (string) config('print.documents.purchase_request.title'),
             'titleKh' => (string) config('print.documents.purchase_request.title_kh'),
             'purchaseRequest' => [
