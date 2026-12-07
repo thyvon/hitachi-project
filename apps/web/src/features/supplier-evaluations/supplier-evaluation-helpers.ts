@@ -22,9 +22,6 @@ export const EMPTY_SUPPLIER: SupplierForm = {
   paymentTerms: "",
 };
 
-export const fieldLabelClass =
-  "w-36 shrink-0 text-left after:ml-1 after:content-[':']";
-
 export function toNumber(value: string): number {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -69,6 +66,39 @@ export function hasLineError(line: LineForm): boolean {
 
 export function hasSupplierError(supplier: SupplierForm): boolean {
   return !supplier.supplierName.trim();
+}
+
+/**
+ * Cell styles from the print sheet — shared by the editable and the read-only
+ * matrix so both render the same grid. Keep in sync with
+ * `Modules/Procurement/resources/views/print/supplier-evaluation.blade.php`.
+ */
+export const printHead =
+  "border border-border bg-muted/60 px-2 py-1.5 text-center text-sm font-medium align-middle";
+export const printCell = "border border-border p-1 align-middle text-sm";
+/** Item rows run one step smaller than the header/totals rows. */
+export const printLineCell = "border border-border p-1 align-middle text-xs";
+
+/**
+ * Live twin of the sheet's wide cell — `(1 Unit 2.38$) 155 Unit *2.38$=368.28$` —
+ * so the editor shows what will print. A preview only: the cell's stored
+ * `expression` from the API stays the source of truth.
+ */
+export function cellExpression(
+  qty: string,
+  unitPrice: string,
+  lineTotal: number
+): string | null {
+  if (qty.trim() === "" || unitPrice.trim() === "") return null;
+
+  const parsedQty = Number.parseFloat(qty);
+  const parsedUnit = Number.parseFloat(unitPrice);
+  if (!Number.isFinite(parsedQty) || !Number.isFinite(parsedUnit)) return null;
+
+  const unit = String(parsedUnit);
+  const total = String(lineTotal);
+
+  return `(1 Unit ${unit}$) ${String(parsedQty)} Unit *${unit}$=${total}$`;
 }
 
 /** Keeps the price grid rectangular after a line or supplier is added/removed. */

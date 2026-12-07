@@ -8,17 +8,7 @@ import type {
   SupplierEvaluationQuotationResource,
   SupplierEvaluationResource,
 } from "@/lib/api/model";
-
-/**
- * Cell styles lifted verbatim from the print sheet — keep in sync with
- * `Modules/Procurement/resources/views/print/supplier-evaluation.blade.php`
- * so the screen and the paper render the same grid.
- */
-const printHead =
-  "border border-border bg-muted/60 px-2 py-1.5 text-center text-sm font-medium align-middle";
-const printCell = "border border-border p-1 align-middle text-sm";
-/** Item rows run one step smaller than the header/totals rows. */
-const printLineCell = "border border-border p-1 align-middle text-xs";
+import { printCell, printHead, printLineCell } from "../supplier-evaluation-helpers";
 
 /** The sheet's `PrintFormatter::orDash()`: empty renders an em dash. */
 function orDash(value: string | null | undefined): string {

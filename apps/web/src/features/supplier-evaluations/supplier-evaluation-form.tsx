@@ -15,18 +15,11 @@ import type {
 } from "@/lib/api/model";
 import { unwrap, withAuth } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { RequiredMark } from "@/components/required-mark";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
-import { formatMoney } from "@/lib/utils";
 import { useMe } from "@/hooks/use-me";
 import { SubmitApprovalPanel } from "@/features/approvals/components/submit-approval-panel";
 import { useApprovalSubmit } from "@/features/approvals/use-approval-submit";
@@ -40,7 +33,6 @@ import {
   EMPTY_LINE,
   EMPTY_SUPPLIER,
   alignPrices,
-  fieldLabelClass,
   hasLineError,
   hasSupplierError,
   supplierTotal,
@@ -128,7 +120,6 @@ export function SupplierEvaluationForm({
 }: SupplierEvaluationFormProps) {
   const t = useTranslations("supplierEvaluations.form");
   const tt = useTranslations("supplierEvaluations.table");
-  const td = useTranslations("breadcrumb");
   const meQuery = useMe();
   const isEdit = Boolean(supplierEvaluationId);
   const [form, setForm] = useState<SupplierEvaluationFormValue>(() => ({
@@ -298,59 +289,39 @@ export function SupplierEvaluationForm({
       </div>
 
       <fieldset disabled={locked} className="min-w-0 border-0 p-0">
+        {/* One card, laid out like F-PM06-03-05: heading, subject/date line,
+            the comparison matrix, then the Noted box. */}
         <Card size="sm" className="min-w-0">
-          <CardHeader>
-            <CardTitle>{td("details")}</CardTitle>
-          </CardHeader>
-          <CardContent className="min-w-0 space-y-3">
-            <div className="flex items-center gap-2">
-              <Label className={fieldLabelClass}>
-                {t("subject")} <RequiredMark />
-              </Label>
-              <Input
-                id="se-subject"
-                value={form.subject}
-                onChange={(e) => patch({ subject: e.target.value })}
-                placeholder={t("subject")}
-                className="flex-1"
-              />
+          <CardContent className="min-w-0 space-y-4">
+            <h2 className="text-center text-base font-bold tracking-tight">
+              {t("title")}
+            </h2>
+
+            <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+              <div className="flex min-w-0 flex-1 items-end gap-1.5">
+                <span className="shrink-0 text-sm font-semibold">
+                  {t("subject")} <RequiredMark />:
+                </span>
+                <Input
+                  id="se-subject"
+                  value={form.subject}
+                  onChange={(e) => patch({ subject: e.target.value })}
+                  placeholder={t("subject")}
+                  aria-label={t("subject")}
+                  className="h-8 min-w-0 flex-1 border-0 border-b border-border bg-transparent px-1 shadow-none placeholder:text-muted-foreground focus-visible:ring-0"
+                />
+              </div>
+              <div className="flex items-end gap-1.5">
+                <span className="shrink-0 text-sm">{t("date")}:</span>
+                <DatePicker
+                  value={form.evaluationDate}
+                  onChange={(date) => patch({ evaluationDate: date })}
+                  placeholder={t("date")}
+                  className="w-44"
+                />
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Label className={fieldLabelClass}>
-                {t("evaluationDate")} <RequiredMark />
-              </Label>
-              <DatePicker
-                value={form.evaluationDate}
-                onChange={(date) => patch({ evaluationDate: date })}
-                placeholder={t("evaluationDate")}
-                className="flex-1"
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Label htmlFor="se-note" className={fieldLabelClass}>
-                {t("note")}
-              </Label>
-              <Textarea
-                id="se-note"
-                value={form.note}
-                onChange={(e) => patch({ note: e.target.value })}
-                placeholder={t("note")}
-                className="min-h-0 flex-1 rounded-none border-0 border-b border-border bg-transparent px-0 shadow-none resize-none focus-visible:ring-0"
-                rows={1}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card size="sm" className="mt-4 min-w-0">
-          <CardHeader>
-            <CardTitle>
-              {t("matrix")} <RequiredMark />
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="min-w-0">
             <SupplierEvaluationMatrix
               value={{
                 lines: form.lines,
@@ -361,11 +332,19 @@ export function SupplierEvaluationForm({
               onChange={patchMatrix}
             />
 
-            <div className="mt-3 flex items-center justify-between gap-2 border border-t-0 border-border bg-muted/20 p-2 text-xs">
-              <span className="font-bold">{t("awardedTotal")}</span>
-              <span className="font-semibold tabular-nums">
-                {formatMoney(awardedTotal, "USD")}
+            <div className="flex items-start gap-2 border border-border px-2 py-1.5">
+              <span className="shrink-0 pt-0.5 text-sm font-semibold">
+                {t("noted")}
               </span>
+              <Textarea
+                id="se-note"
+                value={form.note}
+                onChange={(e) => patch({ note: e.target.value })}
+                placeholder={t("note")}
+                aria-label={t("note")}
+                rows={2}
+                className="min-h-12 flex-1 resize-none border-0 bg-transparent px-0 shadow-none placeholder:text-muted-foreground focus-visible:ring-0"
+              />
             </div>
           </CardContent>
         </Card>

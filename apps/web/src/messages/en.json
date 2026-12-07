@@ -291,7 +291,9 @@
       "totalAmount": "Total Amount",
       "recommendedHint": "Tick a supplier to recommend it.",
       "price": "Price",
-      "noted": "Noted:"
+      "noted": "Noted:",
+      "title": "Supplier Selection - PRICE COMPARISON for APPROVAL",
+      "date": "Date"
     }
   },
   "approvals": {
