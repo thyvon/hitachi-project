@@ -305,13 +305,10 @@ export function SupplierEvaluationForm({
             the comparison matrix, then the Noted box. */}
         <Card size="sm" className="min-w-0">
           <CardContent className="min-w-0 space-y-4">
-            {/* Letterhead then the sheet title, in the printed order. */}
-            <div>
-              <p className="text-sm font-bold">{t("company")}</p>
-              <h2 className="mt-1 text-center text-base font-bold tracking-tight text-primary">
-                {t("title")}
-              </h2>
-            </div>
+            {/* The sheet title, centered like the printed header. */}
+            <h2 className="text-center text-base font-bold tracking-tight text-primary">
+              {t("title")}
+            </h2>
 
             <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
               <div className="flex min-w-0 flex-1 items-end gap-1.5">
