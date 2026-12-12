@@ -8,17 +8,30 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RequiredMark } from "@/components/required-mark";
-import { formatMoney } from "@/lib/utils";
+import {
+  bodyCell,
+  cellInputClass,
+  cellInputRightClass,
+  cellTextareaGrowClass,
+} from "@/components/line-items-table";
+import { cn, formatMoney } from "@/lib/utils";
 import {
   EMPTY_LINE,
   EMPTY_SUPPLIER,
-  alignPrices,
-  cellExpression,
+  alignCells,
   lineTotal,
   printCell,
   printHead,
-  printLineCell,
   supplierLetter,
+  DESCRIPTION_WIDTH,
+  INDEX_WIDTH,
+  LEADING_COLUMNS_WIDTH,
+  QTY_WIDTH,
+  REMARK_WIDTH,
+  SUPPLIER_EXPRESSION_WIDTH,
+  SUPPLIER_GROUP_WIDTH,
+  SUPPLIER_PRICE_WIDTH,
+  SUPPLIER_TOTAL_WIDTH,
   supplierTotal,
   type LineForm,
   type SupplierForm,
@@ -29,15 +42,10 @@ export type SupplierMatrixValue = {
   suppliers: SupplierForm[];
   /** [supplierIndex][lineIndex] — the raw unit price of every cell. */
   prices: string[][];
+  /** [supplierIndex][lineIndex] — the wide cell, typed like the paper form. */
+  expressions: string[][];
   recommendedIndex: number | null;
 };
-
-export const DESCRIPTION_WIDTH = 360;
-const FIXED_COLUMNS_WIDTH = 8 + DESCRIPTION_WIDTH + 60 + 160;
-/** The sheet's proportions: a wide name/expression column, a narrow price. */
-const SUPPLIER_NAME_WIDTH = 170;
-const SUPPLIER_PRICE_WIDTH = 100;
-const SUPPLIER_GROUP_WIDTH = SUPPLIER_NAME_WIDTH + SUPPLIER_PRICE_WIDTH;
 
 function createEmptyLine(): LineForm {
   return { ...EMPTY_LINE };
@@ -68,7 +76,7 @@ export function SupplierEvaluationMatrix({
   onChange,
 }: SupplierEvaluationMatrixProps) {
   const t = useTranslations("supplierEvaluations.form");
-  const { lines, suppliers, prices, recommendedIndex } = value;
+  const { lines, suppliers, prices, expressions, recommendedIndex } = value;
 
   const patchLine = (lineIndex: number, patch: Partial<LineForm>) =>
     onChange((current) => ({
@@ -96,12 +104,31 @@ export function SupplierEvaluationMatrix({
       ),
     }));
 
+  const patchExpression = (
+    supplierIndex: number,
+    lineIndex: number,
+    value: string
+  ) =>
+    onChange((current) => ({
+      ...current,
+      expressions: current.expressions.map((row, si) =>
+        si === supplierIndex
+          ? row.map((cell, li) => (li === lineIndex ? value : cell))
+          : row
+      ),
+    }));
+
   const addLine = () =>
     onChange((current) => ({
       ...current,
       lines: [...current.lines, createEmptyLine()],
-      prices: alignPrices(
+      prices: alignCells(
         current.prices,
+        current.suppliers.length,
+        current.lines.length + 1
+      ),
+      expressions: alignCells(
+        current.expressions,
         current.suppliers.length,
         current.lines.length + 1
       ),
@@ -113,8 +140,15 @@ export function SupplierEvaluationMatrix({
       return {
         ...current,
         lines: current.lines.filter((_, i) => i !== lineIndex),
-        prices: alignPrices(
+        prices: alignCells(
           current.prices.map((row) => row.filter((_, li) => li !== lineIndex)),
+          current.suppliers.length,
+          current.lines.length - 1
+        ),
+        expressions: alignCells(
+          current.expressions.map((row) =>
+            row.filter((_, li) => li !== lineIndex)
+          ),
           current.suppliers.length,
           current.lines.length - 1
         ),
@@ -125,8 +159,13 @@ export function SupplierEvaluationMatrix({
     onChange((current) => ({
       ...current,
       suppliers: [...current.suppliers, createEmptySupplier()],
-      prices: alignPrices(
+      prices: alignCells(
         current.prices,
+        current.suppliers.length + 1,
+        current.lines.length
+      ),
+      expressions: alignCells(
+        current.expressions,
         current.suppliers.length + 1,
         current.lines.length
       ),
@@ -137,10 +176,16 @@ export function SupplierEvaluationMatrix({
       if (index < 2 || current.suppliers.length <= 2) return current;
       const suppliers = current.suppliers.filter((_, i) => i !== index);
       const prices = current.prices.filter((_, i) => i !== index);
+      const expressions = current.expressions.filter((_, i) => i !== index);
       return {
         ...current,
         suppliers,
-        prices: alignPrices(prices, suppliers.length, current.lines.length),
+        prices: alignCells(prices, suppliers.length, current.lines.length),
+        expressions: alignCells(
+          expressions,
+          suppliers.length,
+          current.lines.length
+        ),
         recommendedIndex:
           current.recommendedIndex === index
             ? null
@@ -159,7 +204,7 @@ export function SupplierEvaluationMatrix({
     }));
 
   const tableWidth =
-    FIXED_COLUMNS_WIDTH + suppliers.length * SUPPLIER_GROUP_WIDTH;
+    LEADING_COLUMNS_WIDTH + suppliers.length * SUPPLIER_GROUP_WIDTH;
 
   const totalRows = [
     { key: "totalAmount", readonly: true },
@@ -170,37 +215,38 @@ export function SupplierEvaluationMatrix({
     <div className="min-w-0 space-y-3">
       <div className="w-full max-w-full overflow-x-auto border border-border">
         <table
-          className="w-full border-collapse text-xs table-fixed"
+          className="w-full border-collapse text-sm table-fixed"
           style={{ width: "100%", minWidth: tableWidth }}
         >
           <colgroup>
-            <col className="w-8" />
-            <col className="w-[360px] print:w-auto" />
-            <col className="w-15" />
+            <col style={{ width: INDEX_WIDTH }} />
+            <col style={{ width: DESCRIPTION_WIDTH }} />
+            <col style={{ width: QTY_WIDTH }} />
             {suppliers.map((_, index) => (
               <Fragment key={`s-cols-${index}`}>
-                <col className="w-[170px]" />
-                <col className="w-[100px]" />
+                <col style={{ width: SUPPLIER_EXPRESSION_WIDTH }} />
+                <col style={{ width: SUPPLIER_PRICE_WIDTH }} />
+                <col style={{ width: SUPPLIER_TOTAL_WIDTH }} />
               </Fragment>
             ))}
-            <col className="w-40" />
+            <col style={{ width: REMARK_WIDTH }} />
           </colgroup>
           <thead>
             <tr>
-              <th className={`${printHead} w-8`} rowSpan={2}>
+              <th className={printHead} rowSpan={2}>
                 {t("no")}
               </th>
               <th className={printHead} rowSpan={2}>
                 {t("description")} <RequiredMark />
               </th>
-              <th className={`${printHead} w-15`} rowSpan={2}>
+              <th className={printHead} rowSpan={2}>
                 {t("qty")} <RequiredMark />
               </th>
               {suppliers.map((supplier, index) => (
                 <th
                   key={`s-head-${index}`}
                   className={`${printHead} px-1.5`}
-                  colSpan={2}
+                  colSpan={3}
                 >
                   <div className="flex items-center justify-center gap-1.5">
                     <span className="text-sm font-semibold">
@@ -229,7 +275,7 @@ export function SupplierEvaluationMatrix({
                   </div>
                 </th>
               ))}
-              <th className={`${printHead} w-40`} rowSpan={2}>
+              <th className={printHead} rowSpan={2}>
                 {t("remark")}
               </th>
             </tr>
@@ -244,10 +290,18 @@ export function SupplierEvaluationMatrix({
                       }
                       placeholder={t("supplierName")}
                       aria-label={`${t("supplierGroup", { n: supplierLetter(index) })} ${t("supplierName")}`}
-                      className="h-6 min-w-0 border-0 bg-transparent px-1 text-center text-sm font-medium shadow-none placeholder:text-xs placeholder:font-normal placeholder:text-muted-foreground focus-visible:ring-0 md:text-sm"
+                      className={cn(
+                        cellInputClass,
+                        "min-w-0 text-center font-medium placeholder:font-normal placeholder:text-muted-foreground"
+                      )}
                     />
                   </th>
-                  <th className={printHead}>{t("price")}</th>
+                  <th className={`${printHead} whitespace-nowrap`}>
+                    {t("price")}
+                  </th>
+                  <th className={`${printHead} whitespace-nowrap`}>
+                    {t("lineTotal")}
+                  </th>
                 </Fragment>
               ))}
             </tr>
@@ -258,8 +312,8 @@ export function SupplierEvaluationMatrix({
                 key={`line-${lineIndex}`}
                 className="border-b border-border hover:bg-muted/30"
               >
-                <td className={`${printLineCell} text-center text-xs text-muted-foreground`}>
-                  <div className="flex items-center justify-center gap-0.5">
+                <td className="border border-border p-1 align-middle text-center text-sm text-muted-foreground">
+                  <div className="flex h-8 items-center justify-center gap-0.5">
                     <span>{lineIndex + 1}</span>
                     {lines.length > 1 ? (
                       <Button
@@ -268,14 +322,14 @@ export function SupplierEvaluationMatrix({
                         size="icon-xs"
                         onClick={() => removeLine(lineIndex)}
                         aria-label={`${t("removeLine")} ${lineIndex + 1}`}
-                        className="text-muted-foreground hover:text-foreground"
+                        className="text-muted-foreground hover:text-destructive"
                       >
                         <X className="size-3.5" />
                       </Button>
                     ) : null}
                   </div>
                 </td>
-                <td className={printLineCell}>
+                <td className={bodyCell}>
                   <Textarea
                     value={line.description}
                     onChange={(e) =>
@@ -283,11 +337,11 @@ export function SupplierEvaluationMatrix({
                     }
                     placeholder={t("description")}
                     aria-label={t("description")}
-                    rows={3}
-                    className="min-h-[56px] resize-none border-0 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs"
+                    rows={1}
+                    className={cellTextareaGrowClass}
                   />
                 </td>
-                <td className={printLineCell}>
+                <td className={bodyCell}>
                   <Input
                     type="number"
                     min={0}
@@ -297,7 +351,7 @@ export function SupplierEvaluationMatrix({
                     onChange={(e) => patchLine(lineIndex, { qty: e.target.value })}
                     placeholder={t("qty")}
                     aria-label={t("qty")}
-                    className="h-7 border-0 bg-background px-1.5 text-right text-xs shadow-none placeholder:text-xs md:text-xs"
+                    className={cn(cellInputRightClass, "w-full")}
                   />
                 </td>
                 {suppliers.map((_, supplierIndex) => {
@@ -308,11 +362,21 @@ export function SupplierEvaluationMatrix({
                     line.qty.trim() !== ""
                       ? lineTotal(line.qty, unit)
                       : null;
-                  const expression =
-                    total !== null ? cellExpression(line.qty, unit, total) : null;
                   return (
                     <Fragment key={`line-${lineIndex}-s-${supplierIndex}`}>
-                      <td className={printLineCell}>
+                      {/* The sheet's wide cell, written by hand on paper. */}
+                      <td className={bodyCell}>
+                        <Input
+                          value={expressions[supplierIndex]?.[lineIndex] ?? ""}
+                          onChange={(e) =>
+                            patchExpression(supplierIndex, lineIndex, e.target.value)
+                          }
+                          placeholder={t("expression")}
+                          aria-label={`${t("expression")} ${supplierLetter(supplierIndex)}`}
+                          className={cn(cellInputClass, "w-full")}
+                        />
+                      </td>
+                      <td className={bodyCell}>
                         <Input
                           type="number"
                           min={0}
@@ -324,22 +388,19 @@ export function SupplierEvaluationMatrix({
                           }
                           placeholder={t("unitPrice")}
                           aria-label={`${t("unitPrice")} ${supplierLetter(supplierIndex)}`}
-                          className="h-7 border-0 bg-background px-1.5 text-right text-xs shadow-none placeholder:text-xs md:text-xs"
+                          className={cn(cellInputRightClass, "w-full")}
                         />
-                        {/* The wide cell of the sheet, live as you type. */}
-                        <div className="mt-0.5 min-h-4 break-words text-[10px] leading-tight text-muted-foreground">
-                          {expression ?? "—"}
-                        </div>
                       </td>
-                      <td className={printLineCell}>
-                        <div className="flex h-7 items-center justify-end text-xs tabular-nums">
+                      {/* Derived: qty × unit price, never typed. */}
+                      <td className={bodyCell}>
+                        <div className="flex h-8 w-full items-center justify-end text-sm tabular-nums">
                           {total !== null ? formatMoney(total, currency) : "—"}
                         </div>
                       </td>
                     </Fragment>
                   );
                 })}
-                <td className={printLineCell}>
+                <td className={bodyCell}>
                   <Input
                     value={line.remark}
                     onChange={(e) =>
@@ -347,7 +408,7 @@ export function SupplierEvaluationMatrix({
                     }
                     placeholder={t("remark")}
                     aria-label={t("remark")}
-                    className="h-7 border-0 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs"
+                    className={cn(cellInputClass, "w-full")}
                   />
                 </td>
               </tr>
@@ -357,8 +418,8 @@ export function SupplierEvaluationMatrix({
                 the totals. */}
             <tr>
               <td
-                className={printLineCell}
-                colSpan={3 + suppliers.length * 2 + 1}
+                className={bodyCell}
+                colSpan={3 + suppliers.length * 3 + 1}
               >
                 &nbsp;
               </td>
@@ -395,9 +456,9 @@ export function SupplierEvaluationMatrix({
                       <td
                         key={`${key}-${supplierIndex}`}
                         className={printCell}
-                        colSpan={2}
+                        colSpan={3}
                       >
-                        <div className="flex h-7 items-center justify-end text-sm font-bold tabular-nums">
+                        <div className="flex h-8 items-center justify-end text-sm font-bold tabular-nums">
                           {formatMoney(
                             supplierTotal(
                               lines.map((line) => line.qty),
@@ -414,7 +475,7 @@ export function SupplierEvaluationMatrix({
                     <td
                       key={`${key}-${supplierIndex}`}
                       className={printCell}
-                      colSpan={2}
+                      colSpan={3}
                     >
                       <Input
                         value={panel.paymentTerms}
@@ -425,7 +486,10 @@ export function SupplierEvaluationMatrix({
                         }
                         placeholder={t("paymentTerms")}
                         aria-label={`${t("paymentTerms")} ${supplierLetter(supplierIndex)}`}
-                        className="h-7 border-0 bg-background px-1.5 text-center text-xs font-bold shadow-none placeholder:text-xs placeholder:font-normal md:text-xs"
+                        className={cn(
+                          cellInputClass,
+                          "w-full text-center font-bold placeholder:font-normal"
+                        )}
                       />
                     </td>
                   );

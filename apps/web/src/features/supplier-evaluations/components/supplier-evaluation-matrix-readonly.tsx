@@ -3,15 +3,24 @@
 import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { formatMoney } from "@/lib/utils";
+import { bodyCell } from "@/components/line-items-table";
 import type {
   SupplierEvaluationLineResource,
   SupplierEvaluationQuotationResource,
   SupplierEvaluationResource,
 } from "@/lib/api/model";
 import {
+  DESCRIPTION_WIDTH,
+  INDEX_WIDTH,
+  LEADING_COLUMNS_WIDTH,
+  QTY_WIDTH,
+  REMARK_WIDTH,
+  SUPPLIER_EXPRESSION_WIDTH,
+  SUPPLIER_GROUP_WIDTH,
+  SUPPLIER_PRICE_WIDTH,
+  SUPPLIER_TOTAL_WIDTH,
   printCell,
   printHead,
-  printLineCell,
   supplierLetter,
 } from "../supplier-evaluation-helpers";
 
@@ -21,15 +30,8 @@ function orDash(value: string | null | undefined): string {
 }
 
 const LEADING_COLUMNS = 3;
-const SUPPLIER_SPAN = 2;
-
-/** Same mm proportions as the sheet, in screen px (1mm ≈ 3.78px). */
-function columnWidths(supplierCount: number) {
-  const nameWidth = supplierCount <= 2 ? 200 : supplierCount <= 3 ? 150 : 118;
-  const priceWidth = supplierCount <= 2 ? 96 : supplierCount <= 3 ? 76 : 62;
-
-  return { nameWidth, priceWidth, no: 40, description: 220, qty: 56, remark: 152 };
-}
+/** Expression, Price and Line Total — the sheet's three cells per block. */
+const SUPPLIER_SPAN = 3;
 
 interface SupplierEvaluationMatrixReadOnlyProps {
   evaluation: SupplierEvaluationResource;
@@ -47,13 +49,8 @@ export function SupplierEvaluationMatrixReadOnly({
   ].sort((a, b) => a.position - b.position);
 
   const supplierCount = Math.max(quotations.length, 1);
-  const widths = columnWidths(supplierCount);
   const tableWidth =
-    widths.no +
-    widths.description +
-    widths.qty +
-    widths.remark +
-    supplierCount * (widths.nameWidth + widths.priceWidth);
+    LEADING_COLUMNS_WIDTH + supplierCount * SUPPLIER_GROUP_WIDTH;
   const colCount = LEADING_COLUMNS + supplierCount * SUPPLIER_SPAN + 1;
 
   /** The cell of one supplier on one line — null when the cell is missing. */
@@ -68,16 +65,17 @@ export function SupplierEvaluationMatrixReadOnly({
           style={{ minWidth: tableWidth }}
         >
           <colgroup>
-            <col style={{ width: widths.no }} />
-            <col style={{ width: widths.description }} />
-            <col style={{ width: widths.qty }} />
+            <col style={{ width: INDEX_WIDTH }} />
+            <col style={{ width: DESCRIPTION_WIDTH }} />
+            <col style={{ width: QTY_WIDTH }} />
             {quotations.map((quotation) => (
               <Fragment key={`col-${quotation.id}`}>
-                <col style={{ width: widths.nameWidth }} />
-                <col style={{ width: widths.priceWidth }} />
+                <col style={{ width: SUPPLIER_EXPRESSION_WIDTH }} />
+                <col style={{ width: SUPPLIER_PRICE_WIDTH }} />
+                <col style={{ width: SUPPLIER_TOTAL_WIDTH }} />
               </Fragment>
             ))}
-            <col style={{ width: widths.remark }} />
+            <col style={{ width: REMARK_WIDTH }} />
           </colgroup>
           <thead>
             <tr>
@@ -108,6 +106,7 @@ export function SupplierEvaluationMatrixReadOnly({
                 <Fragment key={`sub-${quotation.id}`}>
                   <th className={printHead}>{orDash(quotation.supplierName)}</th>
                   <th className={printHead}>{t("price")}</th>
+                  <th className={printHead}>{t("lineTotal")}</th>
                 </Fragment>
               ))}
             </tr>
@@ -115,37 +114,36 @@ export function SupplierEvaluationMatrixReadOnly({
           <tbody>
             {lines.map((line, lineIndex) => (
               <tr key={line.id}>
-                <td
-                  className={`${printLineCell} text-center text-muted-foreground`}
-                >
+                <td className="border border-border p-1 align-middle text-center text-sm text-muted-foreground">
                   {lineIndex + 1}
                 </td>
-                <td className={printLineCell}>
+                <td className={bodyCell}>
                   <div className="min-h-5 whitespace-pre-wrap break-words">
                     {orDash(line.description)}
                   </div>
                 </td>
-                <td className={`${printLineCell} text-center tabular-nums`}>
+                <td className={`${bodyCell} text-right tabular-nums`}>
                   {String(line.qty)}
                 </td>
                 {quotations.map((quotation) => {
                   const cell = cellOf(quotation, line.id);
                   return (
                     <Fragment key={`cell-${line.id}-${quotation.id}`}>
-                      <td className={printLineCell}>
+                      <td className={bodyCell}>
                         <div className="min-h-5 break-words">
                           {cell?.expression ?? "—"}
                         </div>
                       </td>
-                      <td
-                        className={`${printLineCell} text-right tabular-nums`}
-                      >
+                      <td className={`${bodyCell} text-right tabular-nums`}>
+                        {cell ? String(cell.unitPrice) : "—"}
+                      </td>
+                      <td className={`${bodyCell} text-right tabular-nums`}>
                         {cell ? formatMoney(cell.lineTotal, "USD") : "—"}
                       </td>
                     </Fragment>
                   );
                 })}
-                <td className={printLineCell}>
+                <td className={bodyCell}>
                   <div className="min-h-5 break-words">
                     {orDash(line.remark)}
                   </div>
@@ -155,7 +153,7 @@ export function SupplierEvaluationMatrixReadOnly({
 
             {/* The official form leaves one empty row before the totals. */}
             <tr>
-              <td className={printLineCell} colSpan={colCount}>
+              <td className={bodyCell} colSpan={colCount}>
                 {"\u00A0"}
               </td>
             </tr>

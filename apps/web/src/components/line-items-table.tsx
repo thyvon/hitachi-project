@@ -16,6 +16,13 @@ export const cellInputRightClass = `${cellInputClass} text-right`;
 /** Textarea cells must not grow past the row — field-sizing-content would. */
 export const cellTextareaClass =
   "h-8 min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-sm shadow-none resize-none overflow-hidden placeholder:text-sm md:text-sm";
+/**
+ * Same cell, but the row grows with the text: no fixed `h-8`/`overflow-hidden`,
+ * so the base `field-sizing-content` expands it when the value wraps
+ * (the invoice form's pattern).
+ */
+export const cellTextareaGrowClass =
+  "min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-sm shadow-none resize-none placeholder:text-sm md:text-sm";
 
 const ALIGN_CLASS: Record<string, string> = {
   left: "text-left",

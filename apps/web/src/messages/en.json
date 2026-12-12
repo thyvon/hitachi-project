@@ -278,6 +278,7 @@
       "description": "Description",
       "qty": "Qty",
       "unitPrice": "Unit Price",
+      "expression": "Expression",
       "amount": "Amount",
       "total": "Total",
       "remark": "Remark",

@@ -32,7 +32,7 @@ import {
 import {
   EMPTY_LINE,
   EMPTY_SUPPLIER,
-  alignPrices,
+  alignCells,
   hasLineError,
   hasSupplierError,
   supplierTotal,
@@ -56,6 +56,7 @@ const EMPTY_FORM: SupplierEvaluationFormValue = {
   lines: [{ ...EMPTY_LINE }],
   suppliers: [{ ...EMPTY_SUPPLIER }, { ...EMPTY_SUPPLIER }],
   prices: [[""], [""]],
+  expressions: [[""], [""]],
   recommendedIndex: null,
 };
 
@@ -83,6 +84,11 @@ function toForm(
       return cell ? String(cell.unitPrice) : "";
     })
   );
+  const expressions = quotations.map((quotation) =>
+    sourceLines.map((line) =>
+      quotation.prices?.find((price) => price.lineId === line.id)?.expression ?? ""
+    )
+  );
   const recommendedIndex = quotations.findIndex(
     (quotation) => quotation.id === resource.recommendedQuotationId
   );
@@ -100,8 +106,13 @@ function toForm(
             { ...EMPTY_SUPPLIER },
             { ...EMPTY_SUPPLIER },
           ].slice(0, 2),
-    prices: alignPrices(
+    prices: alignCells(
       prices,
+      Math.max(suppliers.length, 2),
+      Math.max(lines.length, 1)
+    ),
+    expressions: alignCells(
+      expressions,
       Math.max(suppliers.length, 2),
       Math.max(lines.length, 1)
     ),
@@ -204,6 +215,7 @@ export function SupplierEvaluationForm({
         payment_terms: supplier.paymentTerms.trim() || null,
         prices: form.lines.map((_, lineIndex) => ({
           unit_price: toNumber(form.prices[index]?.[lineIndex] ?? ""),
+          expression: form.expressions[index]?.[lineIndex]?.trim() || null,
         })),
       })),
     };
@@ -331,6 +343,7 @@ export function SupplierEvaluationForm({
                 lines: form.lines,
                 suppliers: form.suppliers,
                 prices: form.prices,
+                expressions: form.expressions,
                 recommendedIndex: form.recommendedIndex,
               }}
               onChange={patchMatrix}

@@ -8,4 +8,9 @@
 export type StoreSupplierEvaluationRequestQuotationsItemPricesItem = {
   /** @minimum 0 */
   unit_price: number;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  expression?: string | null;
 };
