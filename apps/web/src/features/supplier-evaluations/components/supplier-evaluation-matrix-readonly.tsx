@@ -130,7 +130,7 @@ export function SupplierEvaluationMatrixReadOnly({
                   return (
                     <Fragment key={`cell-${line.id}-${quotation.id}`}>
                       <td className={bodyCell}>
-                        <div className="min-h-5 break-words">
+                        <div className="min-h-5 whitespace-pre-wrap break-words">
                           {cell?.expression ?? "—"}
                         </div>
                       </td>

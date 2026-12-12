@@ -366,14 +366,15 @@ export function SupplierEvaluationMatrix({
                     <Fragment key={`line-${lineIndex}-s-${supplierIndex}`}>
                       {/* The sheet's wide cell, written by hand on paper. */}
                       <td className={bodyCell}>
-                        <Input
+                        <Textarea
                           value={expressions[supplierIndex]?.[lineIndex] ?? ""}
                           onChange={(e) =>
                             patchExpression(supplierIndex, lineIndex, e.target.value)
                           }
                           placeholder={t("expression")}
                           aria-label={`${t("expression")} ${supplierLetter(supplierIndex)}`}
-                          className={cn(cellInputClass, "w-full")}
+                          rows={1}
+                          className={cellTextareaGrowClass}
                         />
                       </td>
                       <td className={bodyCell}>

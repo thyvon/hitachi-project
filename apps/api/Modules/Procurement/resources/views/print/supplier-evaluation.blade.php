@@ -109,7 +109,7 @@
                         @foreach($quotations as $panel)
                             @php($cellData = $panel['cells'][$line['uid']] ?? null)
                             <td class="{{ $lineCell }}">
-                                <div class="min-h-5 break-words">{{ $cellData['expression'] ?? '—' }}</div>
+                                <div class="min-h-5 whitespace-pre-wrap break-words">{{ $cellData['expression'] ?? '—' }}</div>
                             </td>
                             <td class="{{ $lineCell }} text-right tabular-nums">
                                 @if(($cellData['unitPrice'] ?? null) !== null)
