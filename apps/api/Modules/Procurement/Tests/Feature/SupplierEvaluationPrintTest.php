@@ -188,6 +188,33 @@ it('renders the full cell expression and both supplier totals from the stored ce
     });
 });
 
+it('prints the hand-typed wide cell verbatim with the new Line Total column', function () {
+    $evaluation = printableSupplierEvaluationSheet();
+    $typed = '155 x 2.38 USD = 368.90 (hand written)';
+
+    SupplierEvaluationPrice::query()
+        ->where('supplier_evaluation_id', $evaluation->getKey())
+        ->orderBy('id')
+        ->first()
+        ->update(['expression' => $typed]);
+
+    Pdf::fake();
+
+    $this->actingAs($this->admin, 'sanctum')
+        ->get("/api/v1/procurement/supplier-evaluations/{$evaluation->getKey()}/print")
+        ->assertOk();
+
+    Pdf::assertRespondedWithPdf(function (PdfBuilder $pdf) use ($typed) {
+        $html = $pdf->getHtml();
+
+        return str_contains($html, $typed)
+            // The typed cell replaced the derived formula for that cell only.
+            && ! str_contains($html, '(1 Unit 2.38$) 155 Unit *2.38$=368.9$')
+            && str_contains($html, 'Line Total')
+            && str_contains($html, PrintFormatter::money(368.9));
+    });
+});
+
 it('prints four blank signature boxes with the form positions and no invented signer', function () {
     $evaluation = printableSupplierEvaluationSheet();
 

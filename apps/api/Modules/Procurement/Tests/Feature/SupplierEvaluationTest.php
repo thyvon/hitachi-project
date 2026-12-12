@@ -161,6 +161,32 @@ it('creates an evaluation with a server-generated code and every derived number'
         ->and($evaluation->created_by)->toBe($this->admin->getKey());
 });
 
+it('stores the wide cell exactly as typed and only derives it when blank', function () {
+    $typed = '155 x 2.38 USD = 368.90 (hand written)';
+
+    $response = storeSupplierEvaluation([
+        'quotations' => [
+            ['prices' => [
+                ['unit_price' => 2.38, 'expression' => $typed],
+                ['unit_price' => 5],
+            ]],
+        ],
+    ])->assertStatus(201);
+
+    $response
+        ->assertJsonPath('data.quotations.0.prices.0.expression', $typed)
+        // A cell the user left empty still ships a formula.
+        ->assertJsonPath('data.quotations.0.prices.1.expression', '(1 Unit 5$) 10 Unit *5$=50$')
+        ->assertJsonPath('data.quotations.0.prices.0.lineTotal', 368.9);
+
+    $evaluation = SupplierEvaluation::query()
+        ->with('quotations.prices')
+        ->findOrFail($response->json('data.id'));
+
+    expect($evaluation->quotations[0]->prices[0]->expression)->toBe($typed)
+        ->and($evaluation->quotations[0]->prices[1]->expression)->toBeNull();
+});
+
 it('ignores client-supplied code status and totals', function () {
     $response = storeSupplierEvaluation([
         'code' => 'FAKE',

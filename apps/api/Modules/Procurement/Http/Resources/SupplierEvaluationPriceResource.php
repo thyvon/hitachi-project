@@ -15,8 +15,9 @@ class SupplierEvaluationPriceResource extends JsonResource
     /**
      * `lineId` is the cell's row key — the web reassembles the matrix by
      * zipping each block's cells against the document's lines. `expression`
-     * is the print sheet's wide cell, built from the same stored numbers, so
-     * what the screen shows cannot drift from what the PDF prints.
+     * is the sheet's wide cell: whatever the user typed, or — when it was
+     * left blank — the formula derived from the same stored numbers, so an
+     * empty field can never print an empty cell.
      *
      * @return array{
      *     id: string,
@@ -33,13 +34,22 @@ class SupplierEvaluationPriceResource extends JsonResource
             'lineId' => $this->supplier_evaluation_line_id,
             'unitPrice' => (float) $this->unit_price,
             'lineTotal' => (float) $this->line_total,
-            'expression' => $this->relationLoaded('line') && $this->line !== null
-                ? PrintFormatter::priceExpression(
-                    $this->line->qty,
-                    $this->unit_price,
-                    $this->line_total,
-                )
-                : null,
+            'expression' => $this->typedExpression()
+                ?? ($this->relationLoaded('line') && $this->line !== null
+                    ? PrintFormatter::priceExpression(
+                        $this->line->qty,
+                        $this->unit_price,
+                        $this->line_total,
+                    )
+                    : null),
         ];
+    }
+
+    /** The wide cell exactly as the user typed it, or null when blank. */
+    private function typedExpression(): ?string
+    {
+        $expression = is_string($this->expression) ? trim($this->expression) : '';
+
+        return $expression === '' ? null : $expression;
     }
 }

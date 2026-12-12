@@ -159,6 +159,10 @@ class SupplierEvaluationService
                 $lineTotal = round($qtys[$lineIndex] * (float) $price['unit_price'], 2);
                 $totals[$quotationIndex] += $lineTotal;
 
+                // The wide cell is typed by the user; blank stays null so the
+                // resource can derive it instead of storing a stale formula.
+                $expression = isset($price['expression']) ? trim((string) $price['expression']) : '';
+
                 $priceRows[] = [
                     'id' => (string) Str::ulid(),
                     'supplier_evaluation_id' => $supplierEvaluation->getKey(),
@@ -166,6 +170,7 @@ class SupplierEvaluationService
                     'supplier_evaluation_line_id' => $lineIds[$lineIndex],
                     'unit_price' => $price['unit_price'],
                     'line_total' => $lineTotal,
+                    'expression' => $expression === '' ? null : $expression,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];

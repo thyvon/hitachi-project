@@ -12,7 +12,9 @@ use Illuminate\Validation\Validator;
  * them arriving from the client.
  *
  * `code`, `status`, `line_total`, `total_amount`, `awarded_total`,
- * `recommended_quotation_id` and every `position` are server-owned.
+ * `recommended_quotation_id` and every `position` are server-owned. The
+ * cell's `expression` is the opposite: free text typed the way the paper
+ * form is filled in, so it is validated only for shape and length.
  */
 trait ValidatesSupplierEvaluationPayload
 {
@@ -35,6 +37,7 @@ trait ValidatesSupplierEvaluationPayload
             'quotations.*.payment_terms' => ['sometimes', 'nullable', 'string', 'max:255'],
             'quotations.*.prices' => ['required', 'array'],
             'quotations.*.prices.*.unit_price' => ['required', 'numeric', 'min:0'],
+            'quotations.*.prices.*.expression' => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }
 
@@ -87,7 +90,10 @@ trait ValidatesSupplierEvaluationPayload
                 'supplier_name' => $quotation['supplier_name'],
                 'payment_terms' => $quotation['payment_terms'] ?? null,
                 'prices' => array_map(
-                    fn (array $price): array => ['unit_price' => $price['unit_price']],
+                    fn (array $price): array => [
+                        'unit_price' => $price['unit_price'],
+                        'expression' => $price['expression'] ?? null,
+                    ],
                     array_values($quotation['prices'] ?? []),
                 ),
             ],

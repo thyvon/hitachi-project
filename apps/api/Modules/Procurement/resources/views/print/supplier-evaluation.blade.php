@@ -17,9 +17,13 @@
     // supplier columns share whatever width is left, so up to four blocks
     // still fit A4 landscape.
     $supplierCount = max(count($quotations), 1);
-    $nameWidth = $supplierCount <= 2 ? 45 : ($supplierCount <= 3 ? 33 : 26);
-    $priceWidth = $supplierCount <= 2 ? 20 : ($supplierCount <= 3 ? 16 : 14);
-    $span = 2;
+    // Three cells per block now — the hand-typed wide cell, the unit price
+    // and the derived line total — sharing whatever width is left after the
+    // fixed columns, so up to four blocks still fit A4 landscape.
+    $nameWidth = $supplierCount <= 2 ? 43 : ($supplierCount <= 3 ? 28 : 20);
+    $priceWidth = $supplierCount <= 2 ? 19 : ($supplierCount <= 3 ? 13 : 10);
+    $lineTotalWidth = $priceWidth;
+    $span = 3;
     $leading = 3;
     $colCount = $leading + ($supplierCount * $span) + 1;
 @endphp
@@ -70,6 +74,7 @@
                 @foreach($quotations as $panel)
                     <col style="width: {{ $nameWidth }}mm">
                     <col style="width: {{ $priceWidth }}mm">
+                    <col style="width: {{ $lineTotalWidth }}mm">
                 @endforeach
                 <col style="width: 40mm">
             </colgroup>
@@ -89,6 +94,7 @@
                     @foreach($quotations as $panel)
                         <th class="{{ $head }}">{{ PrintFormatter::orDash($panel['supplierName']) }}</th>
                         <th class="{{ $head }}">Price</th>
+                        <th class="{{ $head }}">Line Total</th>
                     @endforeach
                 </tr>
             </thead>
@@ -104,6 +110,13 @@
                             @php($cellData = $panel['cells'][$line['uid']] ?? null)
                             <td class="{{ $lineCell }}">
                                 <div class="min-h-5 break-words">{{ $cellData['expression'] ?? '—' }}</div>
+                            </td>
+                            <td class="{{ $lineCell }} text-right tabular-nums">
+                                @if(($cellData['unitPrice'] ?? null) !== null)
+                                    {{ PrintFormatter::numeric($cellData['unitPrice']) }}
+                                @else
+                                    —
+                                @endif
                             </td>
                             <td class="{{ $lineCell }} text-right tabular-nums">
                                 @if(($cellData['lineTotal'] ?? null) !== null)

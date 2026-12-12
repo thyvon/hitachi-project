@@ -56,11 +56,17 @@ class SupplierEvaluationPrintService
                 $price = $prices->get($line['uid']);
                 $unitPrice = $price !== null ? (float) $price->unit_price : null;
                 $lineTotal = $price !== null ? (float) $price->line_total : null;
+                $typed = $price !== null && is_string($price->expression) ? trim($price->expression) : '';
 
                 $cells[$line['uid']] = [
+                    // Typed wide cell wins; a blank one still prints the
+                    // formula so no cell ever reaches the PDF empty.
                     'expression' => $unitPrice === null
                         ? null
-                        : PrintFormatter::priceExpression($line['qty'], $unitPrice, $lineTotal ?? 0.0),
+                        : ($typed !== ''
+                            ? $typed
+                            : PrintFormatter::priceExpression($line['qty'], $unitPrice, $lineTotal ?? 0.0)),
+                    'unitPrice' => $unitPrice,
                     'lineTotal' => $lineTotal,
                 ];
             }

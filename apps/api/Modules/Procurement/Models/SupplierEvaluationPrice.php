@@ -13,11 +13,13 @@ use Modules\Procurement\Database\Factories\SupplierEvaluationPriceFactory;
 /**
  * The item × supplier cell. `unit_price` is the only number a user enters;
  * `line_total` is qty × unit_price, stamped by SupplierEvaluationService so
- * the printed expression and the block totals can never drift.
+ * the block totals can never drift. `expression` is the sheet's wide cell,
+ * typed by hand like the paper form — null means derive it at read time.
  *
  * @property string $id
  * @property string $supplier_evaluation_quotation_id
  * @property string $supplier_evaluation_line_id
+ * @property string|null $expression
  */
 #[Fillable([
     'supplier_evaluation_id',
@@ -25,6 +27,7 @@ use Modules\Procurement\Database\Factories\SupplierEvaluationPriceFactory;
     'supplier_evaluation_line_id',
     'unit_price',
     'line_total',
+    'expression',
 ])]
 class SupplierEvaluationPrice extends Model
 {
