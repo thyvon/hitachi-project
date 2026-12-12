@@ -293,9 +293,13 @@ export function SupplierEvaluationForm({
             the comparison matrix, then the Noted box. */}
         <Card size="sm" className="min-w-0">
           <CardContent className="min-w-0 space-y-4">
-            <h2 className="text-center text-base font-bold tracking-tight">
-              {t("title")}
-            </h2>
+            {/* Letterhead then the sheet title, in the printed order. */}
+            <div>
+              <p className="text-sm font-bold">{t("company")}</p>
+              <h2 className="mt-1 text-center text-base font-bold tracking-tight text-primary">
+                {t("title")}
+              </h2>
+            </div>
 
             <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
               <div className="flex min-w-0 flex-1 items-end gap-1.5">
@@ -332,8 +336,9 @@ export function SupplierEvaluationForm({
               onChange={patchMatrix}
             />
 
-            <div className="flex items-start gap-2 border border-border px-2 py-1.5">
-              <span className="shrink-0 pt-0.5 text-sm font-semibold">
+            {/* The sheet's closing line: Noted: and the note, no box. */}
+            <div className="flex items-start gap-1.5">
+              <span className="shrink-0 text-sm font-semibold">
                 {t("noted")}
               </span>
               <Textarea
@@ -342,8 +347,8 @@ export function SupplierEvaluationForm({
                 onChange={(e) => patch({ note: e.target.value })}
                 placeholder={t("note")}
                 aria-label={t("note")}
-                rows={2}
-                className="min-h-12 flex-1 resize-none border-0 bg-transparent px-0 shadow-none placeholder:text-muted-foreground focus-visible:ring-0"
+                rows={1}
+                className="min-h-7 flex-1 border-0 bg-transparent px-0 py-0 shadow-none placeholder:text-muted-foreground focus-visible:ring-0"
               />
             </div>
           </CardContent>

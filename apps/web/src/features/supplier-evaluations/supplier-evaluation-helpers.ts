@@ -101,6 +101,14 @@ export function cellExpression(
   return `(1 Unit ${unit}$) ${String(parsedQty)} Unit *${unit}$=${total}$`;
 }
 
+/**
+ * The sheet's group heading — Supplier A, Supplier B … by column position.
+ * The printed form labels its supplier blocks this way; no stored field.
+ */
+export function supplierLetter(index: number): string {
+  return ["A", "B", "C", "D", "E", "F"][index] ?? String(index + 1);
+}
+
 /** Keeps the price grid rectangular after a line or supplier is added/removed. */
 export function alignPrices(
   prices: string[][],

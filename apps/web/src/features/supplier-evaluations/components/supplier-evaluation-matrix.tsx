@@ -18,6 +18,7 @@ import {
   printCell,
   printHead,
   printLineCell,
+  supplierLetter,
   supplierTotal,
   type LineForm,
   type SupplierForm,
@@ -37,11 +38,6 @@ const FIXED_COLUMNS_WIDTH = 8 + DESCRIPTION_WIDTH + 60 + 160;
 const SUPPLIER_NAME_WIDTH = 170;
 const SUPPLIER_PRICE_WIDTH = 100;
 const SUPPLIER_GROUP_WIDTH = SUPPLIER_NAME_WIDTH + SUPPLIER_PRICE_WIDTH;
-
-/** Supplier I, II, III … for the labels the printed sheet does not carry. */
-function quoteLabel(index: number): string {
-  return ["I", "II", "III"][index] ?? String(index + 1);
-}
 
 function createEmptyLine(): LineForm {
   return { ...EMPTY_LINE };
@@ -207,15 +203,9 @@ export function SupplierEvaluationMatrix({
                   colSpan={2}
                 >
                   <div className="flex items-center justify-center gap-1.5">
-                    <Input
-                      value={supplier.supplierName}
-                      onChange={(e) =>
-                        patchSupplier(index, { supplierName: e.target.value })
-                      }
-                      placeholder={t("supplierName")}
-                      aria-label={`${t("supplierGroup", { n: quoteLabel(index) })} ${t("supplierName")}`}
-                      className="h-6 min-w-0 flex-1 border-0 bg-transparent px-1 text-center text-sm font-medium shadow-none placeholder:text-xs placeholder:font-normal placeholder:text-muted-foreground focus-visible:ring-0 md:text-sm"
-                    />
+                    <span className="text-sm font-semibold">
+                      {t("supplierGroup", { n: supplierLetter(index) })}
+                    </span>
                     <label className="flex shrink-0 cursor-pointer items-center gap-1 text-[11px] font-normal text-muted-foreground">
                       <Checkbox
                         checked={recommendedIndex === index}
@@ -230,7 +220,7 @@ export function SupplierEvaluationMatrix({
                         variant="ghost"
                         size="icon-xs"
                         onClick={() => removeSupplier(index)}
-                        aria-label={`${t("removeSupplier")} ${quoteLabel(index)}`}
+                        aria-label={`${t("removeSupplier")} ${supplierLetter(index)}`}
                         className="shrink-0 text-muted-foreground hover:text-foreground"
                       >
                         <X className="size-3.5" />
@@ -244,9 +234,19 @@ export function SupplierEvaluationMatrix({
               </th>
             </tr>
             <tr>
-              {suppliers.map((_, index) => (
+              {suppliers.map((supplier, index) => (
                 <Fragment key={`s-sub-${index}`}>
-                  <th className={printHead}>{t("supplierName")}</th>
+                  <th className={`${printHead} px-1.5`}>
+                    <Input
+                      value={supplier.supplierName}
+                      onChange={(e) =>
+                        patchSupplier(index, { supplierName: e.target.value })
+                      }
+                      placeholder={t("supplierName")}
+                      aria-label={`${t("supplierGroup", { n: supplierLetter(index) })} ${t("supplierName")}`}
+                      className="h-6 min-w-0 border-0 bg-transparent px-1 text-center text-sm font-medium shadow-none placeholder:text-xs placeholder:font-normal placeholder:text-muted-foreground focus-visible:ring-0 md:text-sm"
+                    />
+                  </th>
                   <th className={printHead}>{t("price")}</th>
                 </Fragment>
               ))}
@@ -323,7 +323,7 @@ export function SupplierEvaluationMatrix({
                             patchPrice(supplierIndex, lineIndex, e.target.value)
                           }
                           placeholder={t("unitPrice")}
-                          aria-label={`${t("unitPrice")} ${quoteLabel(supplierIndex)}`}
+                          aria-label={`${t("unitPrice")} ${supplierLetter(supplierIndex)}`}
                           className="h-7 border-0 bg-background px-1.5 text-right text-xs shadow-none placeholder:text-xs md:text-xs"
                         />
                         {/* The wide cell of the sheet, live as you type. */}
@@ -424,7 +424,7 @@ export function SupplierEvaluationMatrix({
                           })
                         }
                         placeholder={t("paymentTerms")}
-                        aria-label={`${t("paymentTerms")} ${quoteLabel(supplierIndex)}`}
+                        aria-label={`${t("paymentTerms")} ${supplierLetter(supplierIndex)}`}
                         className="h-7 border-0 bg-background px-1.5 text-center text-xs font-bold shadow-none placeholder:text-xs placeholder:font-normal md:text-xs"
                       />
                     </td>
@@ -445,7 +445,7 @@ export function SupplierEvaluationMatrix({
         </Button>
         <span className="text-xs text-muted-foreground">
           {recommendedIndex !== null
-            ? `${t("recommended")}: ${suppliers[recommendedIndex]?.supplierName || quoteLabel(recommendedIndex)}`
+            ? `${t("recommended")}: ${suppliers[recommendedIndex]?.supplierName || supplierLetter(recommendedIndex)}`
             : t("recommendedHint")}
         </span>
       </div>

@@ -8,7 +8,12 @@ import type {
   SupplierEvaluationQuotationResource,
   SupplierEvaluationResource,
 } from "@/lib/api/model";
-import { printCell, printHead, printLineCell } from "../supplier-evaluation-helpers";
+import {
+  printCell,
+  printHead,
+  printLineCell,
+  supplierLetter,
+} from "../supplier-evaluation-helpers";
 
 /** The sheet's `PrintFormatter::orDash()`: empty renders an em dash. */
 function orDash(value: string | null | undefined): string {
@@ -85,13 +90,13 @@ export function SupplierEvaluationMatrixReadOnly({
               <th className={printHead} rowSpan={2}>
                 {t("qty")}
               </th>
-              {quotations.map((quotation) => (
+              {quotations.map((quotation, index) => (
                 <th
                   key={`head-${quotation.id}`}
                   className={printHead}
                   colSpan={SUPPLIER_SPAN}
                 >
-                  {orDash(quotation.supplierName)}
+                  {t("supplierGroup", { n: supplierLetter(index) })}
                 </th>
               ))}
               <th className={printHead} rowSpan={2}>
@@ -101,7 +106,7 @@ export function SupplierEvaluationMatrixReadOnly({
             <tr>
               {quotations.map((quotation) => (
                 <Fragment key={`sub-${quotation.id}`}>
-                  <th className={printHead}>{t("supplierName")}</th>
+                  <th className={printHead}>{orDash(quotation.supplierName)}</th>
                   <th className={printHead}>{t("price")}</th>
                 </Fragment>
               ))}
