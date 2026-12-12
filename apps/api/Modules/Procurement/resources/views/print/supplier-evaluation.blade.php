@@ -79,13 +79,15 @@
                     <th class="{{ $head }}" rowspan="2">Description</th>
                     <th class="{{ $head }}" rowspan="2">Qty</th>
                     @foreach($quotations as $panel)
-                        <th class="{{ $head }}" colspan="{{ $span }}">{{ PrintFormatter::orDash($panel['supplierName']) }}</th>
+                        {{-- The sheet's group heading: Supplier A, Supplier B …
+                             by column position, never a stored field. --}}
+                        <th class="{{ $head }}" colspan="{{ $span }}">Supplier {{ chr(65 + $loop->index) }}</th>
                     @endforeach
                     <th class="{{ $head }}" rowspan="2">Remark</th>
                 </tr>
                 <tr>
                     @foreach($quotations as $panel)
-                        <th class="{{ $head }}">SuppLier Name</th>
+                        <th class="{{ $head }}">{{ PrintFormatter::orDash($panel['supplierName']) }}</th>
                         <th class="{{ $head }}">Price</th>
                     @endforeach
                 </tr>

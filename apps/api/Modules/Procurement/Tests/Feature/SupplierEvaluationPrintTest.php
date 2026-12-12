@@ -151,7 +151,12 @@ it('prints the price comparison as A4 landscape with letterhead and matrix', fun
             && str_contains($html, 'Date: '.PrintFormatter::dateOnly('2026-12-02'))
             && str_contains($html, 'Printer cartridge')
             && str_contains($html, 'A4 paper')
-            && str_contains($html, 'SuppLier Name')
+            // Group heading in row 1, the vendor's own name + Price below it.
+            && str_contains($html, 'Supplier A')
+            && str_contains($html, 'Supplier B')
+            && str_contains($html, 'Alpha Trading')
+            && str_contains($html, 'Beta Supply')
+            && str_contains($html, 'Price')
             && str_contains($html, 'Payment Terms')
             && str_contains($html, 'Noted:')
             && str_contains($html, 'Cheapest quote recommended.')
