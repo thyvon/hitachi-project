@@ -7,12 +7,26 @@
      touching this file. --}}
 @section('title', $title.' · '.$supplierEvaluation['code'])
 
+{{-- print.css carries the shared sheet's `A4 portrait` default (the
+     requisition form's page). This matrix is wider than it is tall, so the
+     page rule is restated here — a later `@page` of the same specificity
+     wins, and the renderer follows it even though PdfBuilder::landscape()
+     already asks for landscape. --}}
+@section('page-css')
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
+        }
+    </style>
+@endsection
+
 @php
-    $head = 'border border-border bg-muted/60 px-2 py-1.5 text-center text-sm font-medium align-middle';
-    $cell = 'border border-border p-1 align-middle text-sm';
+    $head = 'border border-border bg-muted/60 px-2 py-1 text-center text-xs font-medium align-middle';
+    $cell = 'border border-border p-1 align-middle text-xs';
     // Item rows run one step smaller than the header/totals rows so a wide
     // matrix stays on one page.
-    $lineCell = 'border border-border p-1 align-middle text-xs';
+    $lineCell = 'border border-border p-0.5 align-middle text-xs';
     // Fixed three columns plus one block per supplier plus Remark: the
     // supplier columns share whatever width is left, so up to four blocks
     // still fit A4 landscape.
@@ -29,7 +43,7 @@
 @endphp
 
 @section('content')
-<div class="flex min-h-[186mm] flex-col gap-3 text-sm text-foreground">
+<div class="flex min-h-[186mm] flex-col gap-2 text-sm text-foreground">
 
     {{-- Letterhead: company block left, logo right — same block the
          requisition form prints. --}}
@@ -103,22 +117,26 @@
                     <tr>
                         <td class="{{ $lineCell }} text-center text-muted-foreground">{{ $lineIndex + 1 }}</td>
                         <td class="{{ $lineCell }}">
-                            <div class="min-h-5 whitespace-pre-wrap break-words">{{ PrintFormatter::orDash($line['description']) }}</div>
+                            <div class="min-h-4 whitespace-pre-wrap break-words">{{ PrintFormatter::orDash($line['description']) }}</div>
                         </td>
                         <td class="{{ $lineCell }} text-center tabular-nums">{{ PrintFormatter::numeric($line['qty']) }}</td>
                         @foreach($quotations as $panel)
                             @php($cellData = $panel['cells'][$line['uid']] ?? null)
-                            <td class="{{ $lineCell }}">
-                                <div class="min-h-5 whitespace-pre-wrap break-words">{{ $cellData['expression'] ?? '—' }}</div>
+                            {{-- The winning supplier's three cells are tinted
+                                 so the reader sees the award per item without
+                                 reading a second table. --}}
+                            @php($winnerClass = ($cellData['isWinner'] ?? false) ? ' bg-green-600/10' : '')
+                            <td class="{{ $lineCell }}{{ $winnerClass }}">
+                                <div class="min-h-4 whitespace-pre-wrap break-words">{{ $cellData['expression'] ?? '—' }}</div>
                             </td>
-                            <td class="{{ $lineCell }} text-right tabular-nums">
+                            <td class="{{ $lineCell }}{{ $winnerClass }} text-right tabular-nums">
                                 @if(($cellData['unitPrice'] ?? null) !== null)
                                     {{ PrintFormatter::numeric($cellData['unitPrice']) }}
                                 @else
                                     —
                                 @endif
                             </td>
-                            <td class="{{ $lineCell }} text-right tabular-nums">
+                            <td class="{{ $lineCell }}{{ $winnerClass }} text-right tabular-nums">
                                 @if(($cellData['lineTotal'] ?? null) !== null)
                                     {{ PrintFormatter::money($cellData['lineTotal'], 'USD') }}
                                 @else
@@ -127,7 +145,7 @@
                             </td>
                         @endforeach
                         <td class="{{ $lineCell }}">
-                            <div class="min-h-5 break-words">{{ PrintFormatter::orDash($line['remark']) }}</div>
+                            <div class="min-h-4 break-words">{{ PrintFormatter::orDash($line['remark']) }}</div>
                         </td>
                     </tr>
                 @endforeach

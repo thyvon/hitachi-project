@@ -95,7 +95,12 @@ class SupplierEvaluationService
     /**
      * Write lines, supplier blocks and every cell in one pass, then stamp the
      * derived numbers: cell line_total = qty × unit_price, block total_amount
-     * = Σ line_total, awarded_total = the recommended block's total.
+     * = Σ line_total, awarded_total = Σ of every winning cell's line total,
+     * recommended_quotation_id = the supplier that won the most items.
+     *
+     * The winner flags arrive per cell (one per line, enforced by the
+     * FormRequest), so a split award is representable — and the approval
+     * amount is the whole awarded sum, not one block's total.
      *
      * Children are bulk-inserted (one statement each) so a wide matrix stays
      * cheap regardless of how many suppliers or items it carries.
@@ -152,12 +157,23 @@ class SupplierEvaluationService
 
         $priceRows = [];
         $totals = array_fill(0, count($quotationIds), 0.0);
+        // Winning cells by quotation (for recommended) and by line (for the
+        // awarded sum) — both derived here so no client number is trusted.
+        $winnerCounts = array_fill(0, count($quotationIds), 0);
+        $awardedTotal = 0.0;
 
         foreach ($quotationRows as $quotationIndex => $quotation) {
             // FormRequest guarantees one cell per line, in line order.
             foreach (array_values($data['quotations'][$quotationIndex]['prices']) as $lineIndex => $price) {
                 $lineTotal = round($qtys[$lineIndex] * (float) $price['unit_price'], 2);
                 $totals[$quotationIndex] += $lineTotal;
+
+                $isWinner = (bool) ($price['is_winner'] ?? false);
+
+                if ($isWinner) {
+                    $winnerCounts[$quotationIndex]++;
+                    $awardedTotal += $lineTotal;
+                }
 
                 // The wide cell is typed by the user; blank stays null so the
                 // resource can derive it instead of storing a stale formula.
@@ -171,6 +187,7 @@ class SupplierEvaluationService
                     'unit_price' => $price['unit_price'],
                     'line_total' => $lineTotal,
                     'expression' => $expression === '' ? null : $expression,
+                    'is_winner' => $isWinner,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
@@ -188,16 +205,20 @@ class SupplierEvaluationService
                 ]);
         }
 
-        $recommendedIndex = $data['recommended_index'] ?? null;
-        $recommendedIndex = $recommendedIndex === null ? null : (int) $recommendedIndex;
-        $recommendedId = $recommendedIndex === null ? null : ($quotationIds[$recommendedIndex] ?? null);
-        $awardedTotal = $recommendedIndex === null || ! isset($totals[$recommendedIndex])
-            ? 0
-            : round($totals[$recommendedIndex], 2);
+        // The recommended supplier is the one that won the most items; a tie
+        // keeps the earlier block, and no winner at all means no
+        // recommendation (the approval amount stays 0).
+        $recommendedIndex = null;
+
+        foreach ($winnerCounts as $index => $count) {
+            if ($count > 0 && ($recommendedIndex === null || $count > $winnerCounts[$recommendedIndex])) {
+                $recommendedIndex = $index;
+            }
+        }
 
         $supplierEvaluation->update([
-            'recommended_quotation_id' => $recommendedId,
-            'awarded_total' => $awardedTotal,
+            'recommended_quotation_id' => $recommendedIndex === null ? null : $quotationIds[$recommendedIndex],
+            'awarded_total' => round($awardedTotal, 2),
             'updated_by' => $user->getKey(),
         ]);
     }

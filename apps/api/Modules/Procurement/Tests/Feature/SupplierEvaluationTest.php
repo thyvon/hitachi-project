@@ -58,6 +58,7 @@ beforeEach(function () {
 /**
  * Two item lines and two suppliers — the whole matrix, submitted whole.
  * Alpha: 155 × 2.38 + 10 × 5 = 418.90 · Beta: 155 × 2.50 + 10 × 4.50 = 432.50.
+ * Alpha wins both items by default, so the awarded total is Alpha's 418.90.
  */
 function supplierEvaluationPayload(array $overrides = []): array
 {
@@ -65,7 +66,6 @@ function supplierEvaluationPayload(array $overrides = []): array
         'subject' => 'All Side',
         'evaluation_date' => '2026-12-02',
         'note' => 'Cheapest quote recommended.',
-        'recommended_index' => 0,
         'lines' => [
             ['description' => 'Printer cartridge', 'qty' => 155, 'remark' => 'Original'],
             ['description' => 'A4 paper', 'qty' => 10, 'remark' => null],
@@ -75,8 +75,8 @@ function supplierEvaluationPayload(array $overrides = []): array
                 'supplier_name' => 'Alpha Trading',
                 'payment_terms' => 'By cash',
                 'prices' => [
-                    ['unit_price' => 2.38],
-                    ['unit_price' => 5],
+                    ['unit_price' => 2.38, 'is_winner' => true],
+                    ['unit_price' => 5, 'is_winner' => true],
                 ],
             ],
             [
@@ -89,6 +89,17 @@ function supplierEvaluationPayload(array $overrides = []): array
             ],
         ],
     ], $overrides);
+}
+
+/** The same matrix with Beta winning every item instead. */
+function supplierEvaluationPayloadBetaWins(): array
+{
+    return supplierEvaluationPayload([
+        'quotations' => [
+            ['prices' => [['is_winner' => false], ['is_winner' => false]]],
+            ['prices' => [['is_winner' => true], ['is_winner' => true]]],
+        ],
+    ]);
 }
 
 function storeSupplierEvaluation(array $overrides = [], ?User $user = null): TestResponse
@@ -146,7 +157,10 @@ it('creates an evaluation with a server-generated code and every derived number'
         ->assertJsonPath('data.quotations.0.prices.1.lineTotal', 50)
         // The print sheet's wide cell ships with the cell itself.
         ->assertJsonPath('data.quotations.0.prices.0.expression', '(1 Unit 2.38$) 155 Unit *2.38$=368.9$')
-        ->assertJsonPath('data.quotations.1.prices.1.expression', '(1 Unit 4.5$) 10 Unit *4.5$=45$');
+        ->assertJsonPath('data.quotations.1.prices.1.expression', '(1 Unit 4.5$) 10 Unit *4.5$=45$')
+        // Winner flags round-trip so the sheet and the form mark the same cell.
+        ->assertJsonPath('data.quotations.0.prices.0.isWinner', true)
+        ->assertJsonPath('data.quotations.1.prices.0.isWinner', false);
 
     $evaluation = SupplierEvaluation::query()
         ->with(['quotations.prices', 'lines'])
@@ -159,6 +173,39 @@ it('creates an evaluation with a server-generated code and every derived number'
         ->and((int) $evaluation->quotations[1]->position)->toBe(1)
         ->and((float) $evaluation->quotations[1]->prices[1]->line_total)->toBe(45.0)
         ->and($evaluation->created_by)->toBe($this->admin->getKey());
+});
+
+it('awards a split matrix to the sum of the winning cells and the supplier that won most', function () {
+    $response = storeSupplierEvaluation([
+        'quotations' => [
+            ['prices' => [['is_winner' => true], ['is_winner' => false]]],
+            ['prices' => [['is_winner' => false], ['is_winner' => true]]],
+        ],
+    ])->assertStatus(201);
+
+    // Alpha takes the cartridge (368.90), Beta the paper (45.00) — the
+    // approval amount is the whole award, not one block's total.
+    expect((float) $response->json('data.awardedTotal'))->toBe(413.9);
+
+    $evaluation = SupplierEvaluation::query()
+        ->with('quotations')
+        ->findOrFail($response->json('data.id'));
+
+    // One win each: the tie keeps the earlier block, never a coin toss.
+    expect((float) $evaluation->awarded_total)->toBe(413.9)
+        ->and($evaluation->recommended_quotation_id)->toBe($evaluation->quotations[0]->id);
+});
+
+it('saves no recommendation when no item has a winner', function () {
+    $response = storeSupplierEvaluation([
+        'quotations' => [
+            ['prices' => [['is_winner' => false], ['is_winner' => false]]],
+            ['prices' => [['is_winner' => false], ['is_winner' => false]]],
+        ],
+    ])->assertStatus(201);
+
+    expect((float) $response->json('data.awardedTotal'))->toBe(0.0)
+        ->and($response->json('data.recommendedQuotationId'))->toBeNull();
 });
 
 it('stores the wide cell exactly as typed and only derives it when blank', function () {
@@ -205,7 +252,7 @@ it('ignores client-supplied code status and totals', function () {
 it('recomputes a cell when its unit price changes on update', function () {
     $id = storeSupplierEvaluation()->json('data.id');
 
-    $payload = supplierEvaluationPayload(['recommended_index' => 1]);
+    $payload = supplierEvaluationPayloadBetaWins();
     $payload['quotations'][0]['prices'][0]['unit_price'] = 3;
 
     $this->actingAs($this->admin, 'sanctum')
@@ -221,11 +268,12 @@ it('recomputes a cell when its unit price changes on update', function () {
         ->findOrFail($id);
 
     // Wholesale replace: exactly one cell per (supplier, line) still — no
-    // leftover rows on the unique index.
+    // leftover rows on the unique index. The award follows the new winners.
     expect($evaluation->quotations[0]->prices)->toHaveCount(2)
         ->and($evaluation->quotations[1]->prices)->toHaveCount(2)
         ->and((float) $evaluation->quotations[0]->total_amount)->toBe(515.0)
-        ->and((float) $evaluation->awarded_total)->toBe(432.5);
+        ->and((float) $evaluation->awarded_total)->toBe(432.5)
+        ->and($evaluation->recommended_quotation_id)->toBe($evaluation->quotations[1]->id);
 });
 
 it('blocks update and delete once the evaluation left draft', function () {
@@ -301,7 +349,7 @@ it('rejects a supplier block that does not carry one cell per line', function ()
         ->and(SupplierEvaluation::query()->count())->toBe(0);
 });
 
-it('rejects fewer than two suppliers and a dangling recommendation', function () {
+it('rejects fewer than two suppliers and two winners on one item', function () {
     $payload = supplierEvaluationPayload();
     $payload['quotations'] = [$payload['quotations'][0]];
 
@@ -310,14 +358,21 @@ it('rejects fewer than two suppliers and a dangling recommendation', function ()
         ->assertStatus(422)
         ->assertJsonPath('statusCode', 422);
 
-    $payload = supplierEvaluationPayload(['recommended_index' => 5]);
+    // Both suppliers claim the cartridge: a broken client, not a choice for
+    // the server to make behind the user's back.
+    $payload = supplierEvaluationPayload([
+        'quotations' => [
+            ['prices' => [['is_winner' => true], ['is_winner' => false]]],
+            ['prices' => [['is_winner' => true], ['is_winner' => false]]],
+        ],
+    ]);
 
     $response = $this->actingAs($this->admin, 'sanctum')
         ->postJson('/api/v1/procurement/supplier-evaluations', $payload)
         ->assertStatus(422)
         ->assertJsonStructure(['statusCode', 'message', 'error', 'correlationId', 'errors']);
 
-    expect($response->json('errors'))->toHaveKey('recommended_index')
+    expect($response->json('errors'))->toHaveKey('quotations.0.prices.0.is_winner')
         ->and(SupplierEvaluation::query()->count())->toBe(0);
 });
 

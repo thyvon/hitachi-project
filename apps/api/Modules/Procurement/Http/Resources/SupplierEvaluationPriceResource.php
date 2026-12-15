@@ -17,7 +17,8 @@ class SupplierEvaluationPriceResource extends JsonResource
      * zipping each block's cells against the document's lines. `expression`
      * is the sheet's wide cell: whatever the user typed, or — when it was
      * left blank — the formula derived from the same stored numbers, so an
-     * empty field can never print an empty cell.
+     * empty field can never print an empty cell. `isWinner` is the per-item
+     * choice the sheet marks: at most one cell per line carries true.
      *
      * @return array{
      *     id: string,
@@ -25,6 +26,7 @@ class SupplierEvaluationPriceResource extends JsonResource
      *     unitPrice: float,
      *     lineTotal: float,
      *     expression: string|null,
+     *     isWinner: bool,
      * }
      */
     public function toArray(Request $request): array
@@ -42,6 +44,7 @@ class SupplierEvaluationPriceResource extends JsonResource
                         $this->line_total,
                     )
                     : null),
+            'isWinner' => (bool) $this->is_winner,
         ];
     }
 

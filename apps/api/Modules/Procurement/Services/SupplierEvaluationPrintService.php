@@ -68,6 +68,7 @@ class SupplierEvaluationPrintService
                             : PrintFormatter::priceExpression($line['qty'], $unitPrice, $lineTotal ?? 0.0)),
                     'unitPrice' => $unitPrice,
                     'lineTotal' => $lineTotal,
+                    'isWinner' => $price !== null && (bool) $price->is_winner,
                 ];
             }
 

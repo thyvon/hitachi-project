@@ -14,7 +14,9 @@ use Illuminate\Validation\Validator;
  * `code`, `status`, `line_total`, `total_amount`, `awarded_total`,
  * `recommended_quotation_id` and every `position` are server-owned. The
  * cell's `expression` is the opposite: free text typed the way the paper
- * form is filled in, so it is validated only for shape and length.
+ * form is filled in, so it is validated only for shape and length. The
+ * cell's `is_winner` is a user's choice — one per item line — from which
+ * the service derives the awarded amount and the recommended supplier.
  */
 trait ValidatesSupplierEvaluationPayload
 {
@@ -27,7 +29,6 @@ trait ValidatesSupplierEvaluationPayload
             'subject' => ['required', 'string', 'max:255'],
             'evaluation_date' => ['required', 'date'],
             'note' => ['sometimes', 'nullable', 'string'],
-            'recommended_index' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.description' => ['required', 'string', 'max:255'],
             'lines.*.qty' => ['required', 'numeric', 'gt:0'],
@@ -38,6 +39,7 @@ trait ValidatesSupplierEvaluationPayload
             'quotations.*.prices' => ['required', 'array'],
             'quotations.*.prices.*.unit_price' => ['required', 'numeric', 'min:0'],
             'quotations.*.prices.*.expression' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'quotations.*.prices.*.is_winner' => ['sometimes', 'nullable', 'boolean'],
         ];
     }
 
@@ -68,11 +70,31 @@ trait ValidatesSupplierEvaluationPayload
                 }
             }
 
-            $recommended = $data['recommended_index'] ?? null;
+            // One winner per item: the client radios the checkbox, so a
+            // payload claiming two winners for one line is a broken client —
+            // reject it instead of silently picking one.
+            foreach (array_values($data['quotations']) as $index => $quotation) {
+                $prices = isset($quotation['prices']) && is_array($quotation['prices']) ? $quotation['prices'] : [];
 
-            if ($recommended !== null && $recommended !== ''
-                && (int) $recommended >= count($data['quotations'])) {
-                $validator->errors()->add('recommended_index', 'The recommended supplier does not exist.');
+                foreach (array_values($prices) as $lineIndex => $price) {
+                    if (! ($price['is_winner'] ?? false)) {
+                        continue;
+                    }
+
+                    $winners = array_filter(
+                        array_values($data['quotations']),
+                        fn (array $other): bool => (bool) ($other['prices'][$lineIndex]['is_winner'] ?? false),
+                    );
+
+                    if (count($winners) > 1) {
+                        $validator->errors()->add(
+                            "quotations.{$index}.prices.{$lineIndex}.is_winner",
+                            'An item can have only one winning supplier.',
+                        );
+
+                        break 2;
+                    }
+                }
             }
         });
     }
@@ -93,6 +115,7 @@ trait ValidatesSupplierEvaluationPayload
                     fn (array $price): array => [
                         'unit_price' => $price['unit_price'],
                         'expression' => $price['expression'] ?? null,
+                        'is_winner' => (bool) ($price['is_winner'] ?? false),
                     ],
                     array_values($quotation['prices'] ?? []),
                 ),
@@ -104,7 +127,6 @@ trait ValidatesSupplierEvaluationPayload
             'subject' => $this->validated('subject'),
             'evaluation_date' => $this->validated('evaluation_date'),
             'note' => $this->validated('note'),
-            'recommended_index' => $this->validated('recommended_index'),
             'lines' => array_values($this->validated('lines', [])),
             'quotations' => $quotations,
         ];

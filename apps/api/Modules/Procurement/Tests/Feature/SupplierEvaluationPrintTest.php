@@ -160,7 +160,10 @@ it('prints the price comparison as A4 landscape with letterhead and matrix', fun
             && str_contains($html, 'Payment Terms')
             && str_contains($html, 'Noted:')
             && str_contains($html, 'Cheapest quote recommended.')
-            && str_contains($html, 'F-PM06-03-05');
+            && str_contains($html, 'F-PM06-03-05')
+            // print.css defaults the shared sheet to A4 portrait; this sheet
+            // restates the page rule, otherwise the matrix prints portrait.
+            && str_contains($html, 'size: A4 landscape');
     });
 });
 
@@ -212,6 +215,30 @@ it('prints the hand-typed wide cell verbatim with the new Line Total column', fu
             && ! str_contains($html, '(1 Unit 2.38$) 155 Unit *2.38$=368.9$')
             && str_contains($html, 'Line Total')
             && str_contains($html, PrintFormatter::money(368.9));
+    });
+});
+
+it('tints the winning supplier cells so the award is visible per item', function () {
+    $evaluation = printableSupplierEvaluationSheet();
+
+    SupplierEvaluationPrice::query()
+        ->where('supplier_evaluation_id', $evaluation->getKey())
+        ->where('unit_price', 2.38)
+        ->update(['is_winner' => true]);
+
+    Pdf::fake();
+
+    $this->actingAs($this->admin, 'sanctum')
+        ->get("/api/v1/procurement/supplier-evaluations/{$evaluation->getKey()}/print")
+        ->assertOk();
+
+    Pdf::assertRespondedWithPdf(function (PdfBuilder $pdf) {
+        $html = $pdf->getHtml();
+
+        // Alpha's cartridge cell only: its three tds (expression, price,
+        // line total) carry the tint, no other row does.
+        return str_contains($html, 'bg-green-600/10')
+            && substr_count($html, 'bg-green-600/10') === 3;
     });
 });
 

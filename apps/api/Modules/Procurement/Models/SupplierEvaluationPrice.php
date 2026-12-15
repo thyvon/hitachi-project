@@ -15,11 +15,14 @@ use Modules\Procurement\Database\Factories\SupplierEvaluationPriceFactory;
  * `line_total` is qty × unit_price, stamped by SupplierEvaluationService so
  * the block totals can never drift. `expression` is the sheet's wide cell,
  * typed by hand like the paper form — null means derive it at read time.
+ * `is_winner` marks the chosen supplier for that item: at most one cell per
+ * line, and the service derives the awarded amount from it.
  *
  * @property string $id
  * @property string $supplier_evaluation_quotation_id
  * @property string $supplier_evaluation_line_id
  * @property string|null $expression
+ * @property bool $is_winner
  */
 #[Fillable([
     'supplier_evaluation_id',
@@ -28,6 +31,7 @@ use Modules\Procurement\Database\Factories\SupplierEvaluationPriceFactory;
     'unit_price',
     'line_total',
     'expression',
+    'is_winner',
 ])]
 class SupplierEvaluationPrice extends Model
 {
@@ -44,6 +48,7 @@ class SupplierEvaluationPrice extends Model
         return [
             'unit_price' => 'decimal:4',
             'line_total' => 'decimal:2',
+            'is_winner' => 'boolean',
         ];
     }
 
