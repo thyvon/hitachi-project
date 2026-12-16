@@ -65,8 +65,8 @@ Four tables, mirroring the reference `procurement-system` layout minus `entity_i
 | `evaluation_date` | The sheet's `Date:` |
 | `note` | The `Noted: …` recommendation line |
 | `status` | `draft` \| `in_review` \| `approved` \| `rejected` \| `returned` — driven by the approval engine via `SyncSupplierEvaluationApprovalStatus` |
-| `recommended_quotation_id` | Nullable FK → the supplier being recommended (structure behind the free-text `note`) |
-| `awarded_total` | Server-stamped Σ of the recommended quotation's `total_amount`; the approval registry's `amount_column` |
+| `recommended_quotation_id` | Nullable FK → the supplier that won the most item lines; derived from the per-item winners, never client-sent |
+| `awarded_total` | Server-stamped Σ of every **winning** cell's `line_total` (split awards included); the approval registry's `amount_column` |
 | `created_by` / `updated_by` | Actor stamps |
 
 **`supplier_evaluation_quotations`** — one column block per supplier
@@ -94,8 +94,10 @@ Four tables, mirroring the reference `procurement-system` layout minus `entity_i
 | `supplier_evaluation_quotation_id` + `supplier_evaluation_line_id` | Unique together |
 | `unit_price` | The only user-entered number per cell |
 | `line_total` | **Server-computed** `qty × unit_price` |
+| `expression` | Nullable (500) — the sheet's wide cell, typed by hand like the paper form; blank → derived at read time |
+| `is_winner` | The per-item choice: at most one cell per line (enforced by the FormRequest) — drives `awarded_total` and `recommended_quotation_id` |
 
-**Server-owned, never client-sent:** `code`, every `line_total`, every quotation `total_amount`, `awarded_total`, `status` defaults.
+**Server-owned, never client-sent:** `code`, every `line_total`, every quotation `total_amount`, `awarded_total`, `recommended_quotation_id`, `status` defaults.
 
 Currency is **USD only** — the form prints `$` throughout, so the subject registers without `currency_column` and the raw amount flows to the approval bands.
 
@@ -136,9 +138,10 @@ Submission, action and cancellation go through the existing core approval endpoi
 `SupplierEvaluationPrintService` renders `procurement::print.supplier-evaluation` — **A4 landscape**, matching F-PM06-03-05:
 
 1. **Header** — company letterhead left, centered title `Supplier Selection - PRICE COMPARISON for APPROVAL`, `Subject : {subject}` left and `Date: {evaluation_date}` right beneath.
-2. **Matrix** — `No · Description · Qty` then one **3-column block per supplier** (`SuppLier Name` wide + `Price` narrow) then `Remark`.
-   - Wide cell renders the server-derived expression **always in full**: `(1 Unit {unit_price}$) {qty} Unit *{unit_price}$={line_total}$`.
-   - Narrow `Price` cell prints `line_total`.
+2. **Matrix** — `No · Description · Qty` then one **3-column block per supplier** (`Supplier Name` wide + `Price` + `Line Total`) then `Remark`.
+   - Wide cell renders the cell's `expression` — whatever was typed, otherwise the server-derived formula in full: `(1 Unit {unit_price}$) {qty} Unit *{unit_price}$={line_total}$`.
+   - `Price` prints the unit price, `Line Total` the derived `line_total`.
+   - The **winning** cell's three tds are tinted `bg-green-600/10`, so the award reads per item without a second table.
    - A blank spacer row closes the item list.
 3. **`Total Amount`** row — one cell per supplier block = that quotation's server `total_amount`.
 4. **`Payment Terms`** row — one cell per supplier block.
@@ -220,8 +223,8 @@ Modules/Procurement/
 
 Pest, envelope assertions, factories over raw `create`, real PostgreSQL `hitachi_test`:
 
-- **`SupplierEvaluationTest`** — 201 on store with quotations/lines/prices; server computes `line_total`, quotation `total_amount`, `awarded_total`; rejects client-sent totals; index is lean (no children); update/delete blocked outside `draft`; policy denies `view` without permission; `code` sequence is unique.
-- **`SupplierEvaluationPrintTest`** — landscape A4; renders subject, date, every line, the full expression in the wide cell, `line_total` in the narrow cell, both supplier totals, payment terms, `Noted:`; four signature boxes through `x-print.signatures` (one `Date:` strip each) with blank columns when no approval round exists; `F-PM06-03-05` footer.
+- **`SupplierEvaluationTest`** — 201 on store with quotations/lines/prices; server computes `line_total`, quotation `total_amount`, and derives `awarded_total` + `recommended_quotation_id` from the per-item winners (split award sums both cells, no winner ⇒ `0`/`null`); rejects two winners on one line; rejects client-sent totals; index is lean (no children); update/delete blocked outside `draft`; policy denies `view` without permission; `code` sequence is unique.
+- **`SupplierEvaluationPrintTest`** — landscape A4; renders subject, date, every line, the cell's expression in the wide cell (typed verbatim when present), `Price`/`Line Total` columns, both supplier totals, payment terms, `Noted:`, and the `bg-green-600/10` tint on a winning cell only; four signature boxes through `x-print.signatures` (one `Date:` strip each) with blank columns when no approval round exists; `F-PM06-03-05` footer.
 - **`SupplierEvaluationApprovalTest`** — a four-box flow (`Prepare/Check/Certify/Approve`) seeded for `supplier_evaluation`: submit moves `draft → in_review`, every decide step signing ends at `approved`, reject ends at `rejected`; a non-draft and a second pending round are refused.
 
 ## Assumptions (flagged for review)
@@ -229,7 +232,7 @@ Pest, envelope assertions, factories over raw `create`, real PostgreSQL `hitachi
 1. **The screenshot's values are sample data only** — nothing about them is a requirement. Only the *structure* is: columns, rows, labels, the four signature boxes, the form number. Totals are server-computed from the entered quantities and unit prices, so they always reconcile regardless of what a user types.
 2. **USD only** — the form prints `$`; no `currency` column.
 3. **Expression always full** — a qty-1 row prints `(1 Unit 6.21$) 1 Unit *6.21$=6.21$`, one rule with no special case, rather than the sample's shorter `1 Unit 6.21$`.
-4. **`recommended_quotation_id`** is structured data behind the free-text `note` — it is not highlighted on the printed sheet, which stays faithful to the form.
+4. **Winners decide the award** — one `is_winner` checkbox per item line (radio behaviour in the client) replaces the old supplier-level recommendation: `awarded_total` is Σ of the winning cells' `line_total` (a split award is representable), and `recommended_quotation_id` is the supplier with the most winning lines (tie → the earlier block, no winner → `null`). The printed sheet tints the winning cells `bg-green-600/10`; the `Noted:` line stays the free-text `note`.
 5. **Signature block reuses the PR component** — `<x-print.signatures>` (header strip + signature slot + name/position + `Date:` strip) rather than a bespoke layout matching the screenshot. The four role *titles and positions* still come from this form, via `config/print.php` → `documents.supplier_evaluation.signature_roles`, shaped exactly like `PurchaseRequestPrintService::blankColumn`.
 
 ## Deferred
