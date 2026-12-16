@@ -13,6 +13,8 @@ import { DataTable } from "@/components/ui/data-table"
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton"
 import { DataTableColumnHeader } from "@/components/ui/data-table-column-header"
 import { type DataTableFeatures } from "@/components/ui/data-table-features"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -32,6 +34,14 @@ type UsersPage = {
 
 const columnHelper = createColumnHelper<DataTableFeatures, UserResource>()
 
+const initialsOf = (name: string) =>
+  name
+    .split(" ")
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase()
+
 function useUserColumns({
   canViewProfiles,
   onProfile,
@@ -48,6 +58,19 @@ function useUserColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title={tc("name")} />
       ),
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <Avatar className="size-8">
+            {row.original.avatar && (
+              <AvatarImage src={row.original.avatar} alt="" />
+            )}
+            <AvatarFallback className="text-xs">
+              {initialsOf(row.original.name)}
+            </AvatarFallback>
+          </Avatar>
+          <span className="font-medium">{row.getValue("name")}</span>
+        </div>
+      ),
     }),
     columnHelper.accessor("email", {
       header: ({ column }) => (
@@ -62,7 +85,15 @@ function useUserColumns({
       cell: ({ row }) => {
         const roles = row.getValue("roles")
         if (!Array.isArray(roles) || roles.length === 0) return "—"
-        return roles.map(String).join(", ")
+        return (
+          <div className="flex flex-wrap gap-1">
+            {roles.map((role) => (
+              <Badge key={role} variant="secondary">
+                {role}
+              </Badge>
+            ))}
+          </div>
+        )
       },
     }),
     columnHelper.accessor("isActive", {
