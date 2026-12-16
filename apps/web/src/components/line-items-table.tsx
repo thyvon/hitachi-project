@@ -11,18 +11,20 @@ export const headCell =
 export const bodyCell = "border border-border p-1 align-top text-sm";
 /** Fixed 32px so every editable cell in a row shares one height token. */
 export const cellInputClass =
-  "h-8 rounded-none border-border/60 bg-background px-1.5 text-sm shadow-none placeholder:text-sm md:text-sm";
+  "h-8 rounded-none border-border/60 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs";
 export const cellInputRightClass = `${cellInputClass} text-right`;
 /** Textarea cells must not grow past the row — field-sizing-content would. */
 export const cellTextareaClass =
-  "h-8 min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-sm shadow-none resize-none overflow-hidden placeholder:text-sm md:text-sm";
+  "h-8 min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-xs shadow-none resize-none overflow-hidden placeholder:text-xs md:text-xs";
 /**
- * Same cell, but the row grows with the text: no fixed `h-8`/`overflow-hidden`,
- * so the base `field-sizing-content` expands it when the value wraps
- * (the invoice form's pattern).
+ * Same cell, but the row grows with the text: no fixed `h-8`, so the base
+ * `field-sizing-content` expands it when the value wraps (the invoice form's
+ * pattern). `overflow-hidden` keeps the caret scrolling inside the field
+ * instead of drawing a scrollbar — the cell's height is already set by the
+ * sheet cell's invisible twin, so the text always fits.
  */
 export const cellTextareaGrowClass =
-  "min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-sm shadow-none resize-none placeholder:text-sm md:text-sm";
+  "min-h-8! rounded-none border-border/60 bg-background px-1.5 py-[5px] text-xs shadow-none resize-none overflow-hidden placeholder:text-xs md:text-xs";
 
 const ALIGN_CLASS: Record<string, string> = {
   left: "text-left",

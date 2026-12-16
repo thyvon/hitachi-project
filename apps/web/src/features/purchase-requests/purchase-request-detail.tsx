@@ -311,7 +311,7 @@ export function PurchaseRequestDetail({
                   label: tf("uom"),
                   width: "w-24",
                   cell: (line) => (
-                    <span className="flex h-8 items-center text-sm">
+                    <span className="flex h-8 items-center text-xs">
                       {line.uom || "—"}
                     </span>
                   ),
@@ -321,7 +321,7 @@ export function PurchaseRequestDetail({
                   label: tf("currency"),
                   width: "w-24",
                   cell: (line) => (
-                    <span className="flex h-8 items-center text-sm">
+                    <span className="flex h-8 items-center text-xs">
                       {line.currency}
                     </span>
                   ),
@@ -332,7 +332,7 @@ export function PurchaseRequestDetail({
                   width: "w-24",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {line.qty}
                     </span>
                   ),
@@ -343,7 +343,7 @@ export function PurchaseRequestDetail({
                   width: "w-32",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(line.priceUnit, line.currency)}
                     </span>
                   ),
@@ -354,7 +354,7 @@ export function PurchaseRequestDetail({
                   width: "w-32",
                   align: "right",
                   cell: (line) => (
-                    <span className="flex h-8 items-center justify-end text-sm tabular-nums">
+                    <span className="flex h-8 items-center justify-end text-xs tabular-nums">
                       {formatMoney(line.amount, line.currency)}
                     </span>
                   ),

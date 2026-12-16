@@ -556,7 +556,7 @@ export function PurchaseRequestForm({
                   width: "w-32",
                   align: "right",
                   cell: (line) => (
-                    <div className="flex h-8 w-full items-center justify-end text-sm tabular-nums">
+                    <div className="flex h-8 w-full items-center justify-end text-xs tabular-nums">
                       {formatMoney(lineAmount(line), line.currency)}
                     </div>
                   ),
