@@ -37,11 +37,11 @@
     </header>
 
     <div class="py-1 text-center">
-        <h1 class="text-base font-bold">
+        <h1>
             @if($titleKh)
-                <span class="block">{{ $titleKh }}</span>
+                <span class="block font-muol">{{ $titleKh }}</span>
             @endif
-            <span class="block">{{ $title }}</span>
+            <span class="block text-base font-bold">{{ $title }}</span>
         </h1>
     </div>
 

@@ -63,11 +63,11 @@
     </header>
 
     <div class="py-0.5 text-center">
-        <h1 class="text-base font-bold">
+        <h1>
             @if($titleKh !== '')
-                <span class="block">{{ $titleKh }}</span>
+                <span class="block font-muol">{{ $titleKh }}</span>
             @endif
-            <span class="block">{{ $title }}</span>
+            <span class="block text-lg font-bold tracking-tight">{{ $title }}</span>
         </h1>
     </div>
 
