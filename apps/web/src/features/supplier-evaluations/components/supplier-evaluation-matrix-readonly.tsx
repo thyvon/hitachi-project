@@ -106,7 +106,11 @@ export function SupplierEvaluationMatrixReadOnly({
             <tr>
               {quotations.map((quotation) => (
                 <Fragment key={`sub-${quotation.id}`}>
-                  <th className={head}>{orDash(quotation.supplierName)}</th>
+                  {/* procurement-system weights the supplier name cell bold
+                      (UA `th` default) while its column headers stay medium. */}
+                  <th className={cn(head, "font-bold")}>
+                    {orDash(quotation.supplierName)}
+                  </th>
                   <th className={head}>{t("price")}</th>
                   <th className={head}>{t("lineTotal")}</th>
                 </Fragment>

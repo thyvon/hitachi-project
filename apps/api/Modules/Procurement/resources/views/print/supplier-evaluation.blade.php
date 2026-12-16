@@ -106,7 +106,9 @@
                 </tr>
                 <tr>
                     @foreach($quotations as $panel)
-                        <th class="{{ $head }}">{{ PrintFormatter::orDash($panel['supplierName']) }}</th>
+                        {{-- procurement-system prints the supplier name bold while
+                             its column headers stay medium ($head). --}}
+                        <th class="{{ $head }} font-bold">{{ PrintFormatter::orDash($panel['supplierName']) }}</th>
                         <th class="{{ $head }}">Price</th>
                         <th class="{{ $head }}">Line Total</th>
                     @endforeach
