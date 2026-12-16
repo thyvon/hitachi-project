@@ -47,3 +47,7 @@ php artisan test
 # Web (apps/web)
 pnpm lint && pnpm typecheck
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
