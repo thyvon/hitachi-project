@@ -13,11 +13,6 @@ export interface StoreSupplierEvaluationRequest {
   evaluation_date: string;
   /** @nullable */
   note?: string | null;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  recommended_index?: number | null;
   /** @minItems 1 */
   lines: StoreSupplierEvaluationRequestLinesItem[];
   /** @minItems 2 */

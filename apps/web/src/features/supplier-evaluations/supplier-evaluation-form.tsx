@@ -33,9 +33,9 @@ import {
   EMPTY_LINE,
   EMPTY_SUPPLIER,
   alignCells,
+  awardedTotal,
   hasLineError,
   hasSupplierError,
-  supplierTotal,
   toDate,
   toDateInput,
   toNumber,
@@ -57,7 +57,7 @@ const EMPTY_FORM: SupplierEvaluationFormValue = {
   suppliers: [{ ...EMPTY_SUPPLIER }, { ...EMPTY_SUPPLIER }],
   prices: [[""], [""]],
   expressions: [[""], [""]],
-  recommendedIndex: null,
+  winners: [[false], [false]],
 };
 
 function toForm(
@@ -89,8 +89,11 @@ function toForm(
       quotation.prices?.find((price) => price.lineId === line.id)?.expression ?? ""
     )
   );
-  const recommendedIndex = quotations.findIndex(
-    (quotation) => quotation.id === resource.recommendedQuotationId
+  const winners = quotations.map((quotation) =>
+    sourceLines.map((line) =>
+      quotation.prices?.find((price) => price.lineId === line.id)?.isWinner ??
+      false
+    )
   );
 
   return {
@@ -109,14 +112,21 @@ function toForm(
     prices: alignCells(
       prices,
       Math.max(suppliers.length, 2),
-      Math.max(lines.length, 1)
+      Math.max(lines.length, 1),
+      ""
     ),
     expressions: alignCells(
       expressions,
       Math.max(suppliers.length, 2),
-      Math.max(lines.length, 1)
+      Math.max(lines.length, 1),
+      ""
     ),
-    recommendedIndex: recommendedIndex >= 0 ? recommendedIndex : null,
+    winners: alignCells(
+      winners,
+      Math.max(suppliers.length, 2),
+      Math.max(lines.length, 1),
+      false
+    ),
   };
 }
 
@@ -175,13 +185,13 @@ export function SupplierEvaluationForm({
 
   const qtyList = form.lines.map((line) => line.qty);
   const lineCount = form.lines.length;
-  const supplierTotals = form.suppliers.map((_, index) =>
-    supplierTotal(qtyList, form.prices[index] ?? [], lineCount)
+  // Mirrors the server's `awarded_total`: Σ of the winning cells' line totals.
+  const awardedTotalValue = awardedTotal(
+    qtyList,
+    form.prices,
+    form.winners,
+    lineCount
   );
-  const awardedTotal =
-    form.recommendedIndex !== null
-      ? (supplierTotals[form.recommendedIndex] ?? 0)
-      : 0;
 
   // UX-only gate: the API's 422 is the source of truth.
   const missingLines = form.lines.some(hasLineError);
@@ -204,7 +214,6 @@ export function SupplierEvaluationForm({
       subject: form.subject.trim(),
       evaluation_date: toDateInput(form.evaluationDate) ?? "",
       note: form.note.trim() || null,
-      recommended_index: form.recommendedIndex,
       lines: form.lines.map((line) => ({
         description: line.description.trim(),
         qty: toNumber(line.qty),
@@ -216,6 +225,7 @@ export function SupplierEvaluationForm({
         prices: form.lines.map((_, lineIndex) => ({
           unit_price: toNumber(form.prices[index]?.[lineIndex] ?? ""),
           expression: form.expressions[index]?.[lineIndex]?.trim() || null,
+          is_winner: form.winners[index]?.[lineIndex] ?? false,
         })),
       })),
     };
@@ -247,7 +257,7 @@ export function SupplierEvaluationForm({
     canSave,
     save,
     snapshot: JSON.stringify(form),
-    amount: awardedTotal,
+    amount: awardedTotalValue,
   });
 
   if (isEdit && showQuery.data && hydratedId !== showQuery.data.id) {
@@ -303,16 +313,16 @@ export function SupplierEvaluationForm({
       <fieldset disabled={locked} className="min-w-0 border-0 p-0">
         {/* One card, laid out like F-PM06-03-05: heading, subject/date line,
             the comparison matrix, then the Noted box. */}
-        <Card size="sm" className="min-w-0">
+        <Card size="sm" className="min-w-0 text-xs">
           <CardContent className="min-w-0 space-y-4">
             {/* The sheet title, centered like the printed header. */}
-            <h2 className="text-center text-base font-bold tracking-tight text-primary">
+            <h2 className="text-center text-xs font-bold tracking-tight text-primary">
               {t("title")}
             </h2>
 
             <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
               <div className="flex min-w-0 flex-1 items-end gap-1.5">
-                <span className="shrink-0 text-sm font-semibold">
+                <span className="shrink-0 text-xs font-medium">
                   {t("subject")} <RequiredMark />:
                 </span>
                 <Input
@@ -321,16 +331,16 @@ export function SupplierEvaluationForm({
                   onChange={(e) => patch({ subject: e.target.value })}
                   placeholder={t("subject")}
                   aria-label={t("subject")}
-                  className="h-8 min-w-0 flex-1 border-0 border-b border-border bg-transparent px-1 shadow-none placeholder:text-muted-foreground focus-visible:ring-0"
+                  className="h-8 min-w-0 flex-1 border-0 border-b border-border bg-transparent px-1 text-xs shadow-none placeholder:text-xs placeholder:text-muted-foreground focus-visible:ring-0 md:text-xs"
                 />
               </div>
               <div className="flex items-end gap-1.5">
-                <span className="shrink-0 text-sm">{t("date")}:</span>
+                <span className="shrink-0 text-xs font-medium">{t("date")}:</span>
                 <DatePicker
                   value={form.evaluationDate}
                   onChange={(date) => patch({ evaluationDate: date })}
                   placeholder={t("date")}
-                  className="w-44"
+                  className="w-44 text-xs md:text-xs"
                 />
               </div>
             </div>
@@ -341,14 +351,14 @@ export function SupplierEvaluationForm({
                 suppliers: form.suppliers,
                 prices: form.prices,
                 expressions: form.expressions,
-                recommendedIndex: form.recommendedIndex,
+                winners: form.winners,
               }}
               onChange={patchMatrix}
             />
 
             {/* The sheet's closing line: Noted: and the note, no box. */}
             <div className="flex items-start gap-1.5">
-              <span className="shrink-0 text-sm font-semibold">
+              <span className="shrink-0 text-xs font-medium">
                 {t("noted")}
               </span>
               <Textarea
@@ -358,7 +368,7 @@ export function SupplierEvaluationForm({
                 placeholder={t("note")}
                 aria-label={t("note")}
                 rows={1}
-                className="min-h-7 flex-1 border-0 bg-transparent px-0 py-0 shadow-none placeholder:text-muted-foreground focus-visible:ring-0"
+                className="min-h-7 flex-1 border-0 bg-transparent px-0 py-0 text-xs shadow-none placeholder:text-xs placeholder:text-muted-foreground focus-visible:ring-0 md:text-xs"
               />
             </div>
           </CardContent>

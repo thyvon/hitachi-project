@@ -83,6 +83,14 @@ export const SUPPLIER_PRICE_WIDTH = 76;
 export const SUPPLIER_TOTAL_WIDTH = 92;
 export const SUPPLIER_GROUP_WIDTH =
   SUPPLIER_EXPRESSION_WIDTH + SUPPLIER_PRICE_WIDTH + SUPPLIER_TOTAL_WIDTH;
+/**
+ * The editor's extra per-item `Winner` checkbox column — the sheet itself
+ * keeps three columns per block and marks the winner with a tint instead,
+ * so this width only ever widens the editable grid.
+ */
+export const SUPPLIER_WINNER_WIDTH = 44;
+export const SUPPLIER_EDIT_GROUP_WIDTH =
+  SUPPLIER_GROUP_WIDTH + SUPPLIER_WINNER_WIDTH;
 export const LEADING_COLUMNS_WIDTH =
   INDEX_WIDTH + DESCRIPTION_WIDTH + QTY_WIDTH + REMARK_WIDTH;
 
@@ -94,8 +102,21 @@ export const LEADING_COLUMNS_WIDTH =
  * `Modules/Procurement/resources/views/print/supplier-evaluation.blade.php`.
  */
 export const printHead =
-  "border border-border bg-muted/60 px-2 py-1.5 text-center text-sm font-medium align-middle";
-export const printCell = "border border-border p-1 align-middle text-sm";
+  "border border-border bg-muted/60 px-1.5 py-1 text-center text-sm font-medium align-middle";
+export const printCell = "border border-border p-0.5 align-middle text-xs";
+/**
+ * The line-items cell (`@/components/line-items-table`) tightened for this
+ * sheet: 2px padding instead of 4px, so a wide matrix stays compact, and
+ * `text-xs` — the evaluation grid's type size in the procurement system.
+ * Kept local — every other grid keeps the shared token.
+ */
+export const matrixCell = "border border-border p-0.5 align-top text-xs";
+/**
+ * One height token for the editor's fields: 28px, dense but still tappable.
+ * The `!` is part of the literal on purpose — Tailwind scans source text, so a
+ * class assembled as `MIN + "!"` would never be generated.
+ */
+export const MATRIX_FIELD_MIN_HEIGHT = "min-h-7!";
 
 /**
  * Live twin of the sheet's wide cell — `(1 Unit 2.38$) 155 Unit *2.38$=368.28$` —
@@ -128,18 +149,40 @@ export function supplierLetter(index: number): string {
 }
 
 /**
- * Keeps a `string[][]` cell matrix — unit prices or hand-typed expressions —
- * rectangular after a line or a supplier is added or removed.
+ * Keeps a cell matrix — unit prices, hand-typed expressions or winner flags —
+ * rectangular after a line or a supplier is added or removed. `fallback`
+ * fills the new cells (`""` for text, `false` for a winner flag).
  */
-export function alignCells(
-  matrix: string[][],
+export function alignCells<T>(
+  matrix: T[][],
   supplierCount: number,
-  lineCount: number
-): string[][] {
+  lineCount: number,
+  fallback: T
+): T[][] {
   return Array.from({ length: supplierCount }, (_, supplierIndex) =>
     Array.from(
       { length: lineCount },
-      (_, lineIndex) => matrix[supplierIndex]?.[lineIndex] ?? ""
+      (_, lineIndex) => matrix[supplierIndex]?.[lineIndex] ?? fallback
     )
   );
+}
+
+/** Σ of the winning cells' line totals — the server's `awarded_total` twin. */
+export function awardedTotal(
+  qty: string[],
+  prices: string[][],
+  winners: boolean[][],
+  lineCount: number
+): number {
+  let total = 0;
+
+  for (let supplierIndex = 0; supplierIndex < winners.length; supplierIndex++) {
+    for (let lineIndex = 0; lineIndex < lineCount; lineIndex++) {
+      if (winners[supplierIndex]?.[lineIndex]) {
+        total += lineTotal(qty[lineIndex] ?? "", prices[supplierIndex]?.[lineIndex] ?? "");
+      }
+    }
+  }
+
+  return Math.round(total * 100) / 100;
 }

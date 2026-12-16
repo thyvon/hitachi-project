@@ -2,8 +2,7 @@
 
 import { Fragment } from "react";
 import { useTranslations } from "next-intl";
-import { formatMoney } from "@/lib/utils";
-import { bodyCell } from "@/components/line-items-table";
+import { cn, formatMoney } from "@/lib/utils";
 import type {
   SupplierEvaluationLineResource,
   SupplierEvaluationQuotationResource,
@@ -19,6 +18,7 @@ import {
   SUPPLIER_GROUP_WIDTH,
   SUPPLIER_PRICE_WIDTH,
   SUPPLIER_TOTAL_WIDTH,
+  matrixCell,
   printCell,
   printHead,
   supplierLetter,
@@ -30,6 +30,8 @@ function orDash(value: string | null | undefined): string {
 }
 
 const LEADING_COLUMNS = 3;
+/** procurement-system steps the read-only sheet's headers down to `text-xs` too. */
+const head = cn(printHead, "text-xs");
 /** Expression, Price and Line Total — the sheet's three cells per block. */
 const SUPPLIER_SPAN = 3;
 
@@ -58,10 +60,10 @@ export function SupplierEvaluationMatrixReadOnly({
     quotation.prices?.find((price) => price.lineId === lineId);
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-2">
       <div className="w-full max-w-full overflow-x-auto border border-border">
         <table
-          className="w-full table-fixed border-collapse text-sm"
+          className="w-full table-fixed border-collapse text-xs"
           style={{ minWidth: tableWidth }}
         >
           <colgroup>
@@ -79,34 +81,34 @@ export function SupplierEvaluationMatrixReadOnly({
           </colgroup>
           <thead>
             <tr>
-              <th className={printHead} rowSpan={2}>
+              <th className={head} rowSpan={2}>
                 {t("no")}
               </th>
-              <th className={printHead} rowSpan={2}>
+              <th className={head} rowSpan={2}>
                 {t("description")}
               </th>
-              <th className={printHead} rowSpan={2}>
+              <th className={head} rowSpan={2}>
                 {t("qty")}
               </th>
               {quotations.map((quotation, index) => (
                 <th
                   key={`head-${quotation.id}`}
-                  className={printHead}
+                  className={head}
                   colSpan={SUPPLIER_SPAN}
                 >
                   {t("supplierGroup", { n: supplierLetter(index) })}
                 </th>
               ))}
-              <th className={printHead} rowSpan={2}>
+              <th className={head} rowSpan={2}>
                 {t("remark")}
               </th>
             </tr>
             <tr>
               {quotations.map((quotation) => (
                 <Fragment key={`sub-${quotation.id}`}>
-                  <th className={printHead}>{orDash(quotation.supplierName)}</th>
-                  <th className={printHead}>{t("price")}</th>
-                  <th className={printHead}>{t("lineTotal")}</th>
+                  <th className={head}>{orDash(quotation.supplierName)}</th>
+                  <th className={head}>{t("price")}</th>
+                  <th className={head}>{t("lineTotal")}</th>
                 </Fragment>
               ))}
             </tr>
@@ -114,36 +116,40 @@ export function SupplierEvaluationMatrixReadOnly({
           <tbody>
             {lines.map((line, lineIndex) => (
               <tr key={line.id}>
-                <td className="border border-border p-1 align-middle text-center text-sm text-muted-foreground">
+                <td className="border border-border p-0.5 align-middle text-center text-xs text-muted-foreground">
                   {lineIndex + 1}
                 </td>
-                <td className={bodyCell}>
+                <td className={matrixCell}>
                   <div className="min-h-5 whitespace-pre-wrap break-words">
                     {orDash(line.description)}
                   </div>
                 </td>
-                <td className={`${bodyCell} text-right tabular-nums`}>
+                <td className={`${matrixCell} text-right tabular-nums`}>
                   {String(line.qty)}
                 </td>
                 {quotations.map((quotation) => {
                   const cell = cellOf(quotation, line.id);
+                  // Same tint as the printed sheet marks the winning cell.
+                  const winner = cell?.isWinner
+                    ? " bg-green-600/10"
+                    : "";
                   return (
                     <Fragment key={`cell-${line.id}-${quotation.id}`}>
-                      <td className={bodyCell}>
+                      <td className={`${matrixCell}${winner}`}>
                         <div className="min-h-5 whitespace-pre-wrap break-words">
                           {cell?.expression ?? "—"}
                         </div>
                       </td>
-                      <td className={`${bodyCell} text-right tabular-nums`}>
+                      <td className={`${matrixCell}${winner} text-right tabular-nums`}>
                         {cell ? String(cell.unitPrice) : "—"}
                       </td>
-                      <td className={`${bodyCell} text-right tabular-nums`}>
+                      <td className={`${matrixCell}${winner} text-right tabular-nums`}>
                         {cell ? formatMoney(cell.lineTotal, "USD") : "—"}
                       </td>
                     </Fragment>
                   );
                 })}
-                <td className={bodyCell}>
+                <td className={matrixCell}>
                   <div className="min-h-5 break-words">
                     {orDash(line.remark)}
                   </div>
@@ -153,7 +159,7 @@ export function SupplierEvaluationMatrixReadOnly({
 
             {/* The official form leaves one empty row before the totals. */}
             <tr>
-              <td className={bodyCell} colSpan={colCount}>
+              <td className={matrixCell} colSpan={colCount}>
                 {"\u00A0"}
               </td>
             </tr>
@@ -200,7 +206,7 @@ export function SupplierEvaluationMatrixReadOnly({
       </div>
 
       {evaluation.note ? (
-        <div className="border border-border px-2 py-1.5 text-sm">
+        <div className="border border-border px-2 py-1.5 text-xs">
           <span className="font-semibold">{t("noted")}</span> {evaluation.note}
         </div>
       ) : null}

@@ -12,4 +12,5 @@ export interface SupplierEvaluationPriceResource {
   lineTotal: number;
   /** @nullable */
   expression: string | null;
+  isWinner: boolean;
 }

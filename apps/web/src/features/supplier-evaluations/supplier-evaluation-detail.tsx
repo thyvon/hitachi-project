@@ -32,10 +32,10 @@ import { DeleteSupplierEvaluationDialog } from "./components/delete-supplier-eva
 function MetaRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-start gap-2">
-      <Label className="w-36 shrink-0 text-left text-muted-foreground after:ml-1 after:content-[':']">
+      <Label className="w-36 shrink-0 text-left text-xs text-muted-foreground after:ml-1 after:content-[':']">
         {label}
       </Label>
-      <span className="min-w-0 break-words text-sm">{value}</span>
+      <span className="min-w-0 break-words text-xs">{value}</span>
     </div>
   );
 }
@@ -182,7 +182,7 @@ export function SupplierEvaluationDetail({
 
         <Card size="sm" className="min-w-0">
           <CardHeader>
-            <CardTitle>{tb("details")}</CardTitle>
+            <CardTitle className="text-xs">{tb("details")}</CardTitle>
           </CardHeader>
           <CardContent className="min-w-0 space-y-3">
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
@@ -225,7 +225,7 @@ export function SupplierEvaluationDetail({
 
         <Card size="sm" className="min-w-0">
           <CardHeader>
-            <CardTitle>{tf("matrix")}</CardTitle>
+            <CardTitle className="text-xs">{tf("matrix")}</CardTitle>
           </CardHeader>
           <CardContent className="min-w-0">
             <SupplierEvaluationMatrixReadOnly evaluation={evaluation} />

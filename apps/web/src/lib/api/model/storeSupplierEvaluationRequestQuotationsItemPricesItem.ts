@@ -13,4 +13,6 @@ export type StoreSupplierEvaluationRequestQuotationsItemPricesItem = {
      * @nullable
      */
   expression?: string | null;
+  /** @nullable */
+  is_winner?: boolean | null;
 };
