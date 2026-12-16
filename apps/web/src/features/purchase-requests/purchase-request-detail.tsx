@@ -16,6 +16,7 @@ import {
   procurementPurchaseRequestsStatus,
 } from "@/lib/api/purchase-request/purchase-request";
 import { Button } from "@/components/ui/button";
+import { PagePreloader } from "@/components/layout/page-preloader";
 import {
   Card,
   CardContent,
@@ -27,7 +28,6 @@ import { LineItemsTable } from "@/components/line-items-table";
 import { useMe } from "@/hooks/use-me";
 import { usePrintPreview } from "@/hooks/use-print-preview";
 import { PurchaseRequestStatusBadge } from "./components/purchase-request-status-badge";
-import { PurchaseRequestDetailSkeleton } from "./components/purchase-request-detail-skeleton";
 import { CancelPurchaseRequestDialog } from "./components/cancel-purchase-request-dialog";
 import { DeletePurchaseRequestDialog } from "./components/delete-purchase-request-dialog";
 
@@ -107,10 +107,14 @@ export function PurchaseRequestDetail({
   });
 
   if (showQuery.isPending) {
-    return <PurchaseRequestDetailSkeleton />;
+    return <PagePreloader />;
   }
 
   if (showQuery.isError || !showQuery.data) {
+    if (embedded) {
+      return <p className="text-sm text-destructive">{tt("loadFailed")}</p>;
+    }
+
     return (
       <div className="mt-1 min-w-0 space-y-4">
         <Button
