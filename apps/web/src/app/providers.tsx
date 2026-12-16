@@ -5,6 +5,7 @@ import { useState } from "react"
 import { NextIntlClientProvider } from "next-intl"
 import { toast } from "sonner"
 import { Toaster } from "@/components/ui/sonner"
+import { RouteProgressBar } from "@/components/layout/route-progress-bar"
 import { installAuthRefresh } from "@/lib/auth/refresh"
 import { timeZone } from "@/i18n/config"
 
@@ -41,6 +42,7 @@ export default function Providers({
   return (
     <NextIntlClientProvider locale={locale} messages={messages} timeZone={timeZone}>
       <QueryClientProvider client={queryClient}>
+        <RouteProgressBar />
         {children}
         <Toaster position="top-right" />
       </QueryClientProvider>
