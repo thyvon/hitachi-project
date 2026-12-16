@@ -424,7 +424,11 @@
       "removeAssignee": "Remove {name}"
     },
     "form": {
-      "inReview": "In review — editing is locked until a decision is made."
+      "inReview": "In review — editing is locked until a decision is made.",
+      "reviewTitle": "Approval",
+      "viewRequest": "View approval request",
+      "rejectedState": "This document was rejected.",
+      "returnedState": "This document was returned for changes — edit and resubmit."
     },
     "configure": "Configure approvals",
     "settings": {
