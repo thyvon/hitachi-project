@@ -25,6 +25,12 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { LineItemsTable } from "@/components/line-items-table";
+import {
+  PURCHASE_REQUEST_SUBJECT,
+  fetchApprovalRounds,
+  type ApprovalRequestView,
+} from "@/features/approvals/approval-types";
+import { ApprovalTimeline } from "@/features/approvals/components/approval-timeline";
 import { useMe } from "@/hooks/use-me";
 import { usePrintPreview } from "@/hooks/use-print-preview";
 import { PurchaseRequestStatusBadge } from "./components/purchase-request-status-badge";
@@ -72,6 +78,7 @@ export function PurchaseRequestDetail({
   const tt = useTranslations("purchaseRequests.table");
   const tnav = useTranslations("nav");
   const tb = useTranslations("breadcrumb");
+  const ta = useTranslations("approvals.form");
   const meQuery = useMe();
   const qc = useQueryClient();
   const print = usePrintPreview();
@@ -82,6 +89,20 @@ export function PurchaseRequestDetail({
     queryKey: ["purchaseRequests", "detail", purchaseRequestId],
     queryFn: async (): Promise<PurchaseRequestResource> =>
       unwrap(await procurementPurchaseRequestsShow(purchaseRequestId, withAuth())),
+  });
+
+  // Shared key/queryFn with purchase-request-form and approval-detail: every
+  // approval round for this request, newest first.
+  const roundsQuery = useQuery({
+    queryKey: [
+      "approvals",
+      "requests",
+      "subject",
+      PURCHASE_REQUEST_SUBJECT,
+      purchaseRequestId,
+    ],
+    queryFn: (): Promise<ApprovalRequestView[]> =>
+      fetchApprovalRounds(PURCHASE_REQUEST_SUBJECT, purchaseRequestId),
   });
 
   const cancelMutation = useMutation({
@@ -140,6 +161,23 @@ export function PurchaseRequestDetail({
   const canEdit = canAct && status === "draft";
   const canCancel = canAct && status === "draft";
   const canDelete = canAct && status === "draft";
+  const rounds = roundsQuery.data ?? [];
+  const approvalRequest = rounds[0] ?? null;
+
+  const banner =
+    status === "in_review" ? (
+      <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+        {ta("inReview")}
+      </div>
+    ) : status === "rejected" ? (
+      <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+        {ta("rejectedState")}
+      </div>
+    ) : status === "returned" ? (
+      <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+        {ta("returnedState")}
+      </div>
+    ) : null;
 
   return (
     <>
@@ -214,6 +252,10 @@ export function PurchaseRequestDetail({
             </div>
           </div>
         )}
+
+        {/* The approval page shows the in-review notice and the timeline
+            itself; keep only document-specific banners when embedded. */}
+        {embedded && status === "in_review" ? null : banner}
 
         <Card size="sm" className="min-w-0">
           <CardHeader>
@@ -384,6 +426,22 @@ export function PurchaseRequestDetail({
             </div>
           </CardContent>
         </Card>
+
+        {embedded || !approvalRequest ? null : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-medium">{ta("reviewTitle")}</h2>
+              <Button
+                variant="outline"
+                onClick={() => router.push(`/approvals/${approvalRequest.id}`)}
+              >
+                {ta("viewRequest")}
+              </Button>
+            </div>
+
+            <ApprovalTimeline request={approvalRequest} rounds={rounds} />
+          </div>
+        )}
       </div>
 
       <CancelPurchaseRequestDialog
