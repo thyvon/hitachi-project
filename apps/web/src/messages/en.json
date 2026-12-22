@@ -500,5 +500,97 @@
         "noMatch": "No matching users."
       }
     }
+  },
+  "dashboard": {
+    "greeting": "Welcome back",
+    "subtitle": "Overview of procurement spend, approval workflows, purchase requests, and supplier evaluations.",
+    "periods": {
+      "month": "This Month",
+      "quarter": "This Quarter",
+      "year": "Year to Date"
+    },
+    "quickActions": {
+      "reviewApprovals": "Approvals Inbox"
+    },
+    "kpis": {
+      "totalSpend": {
+        "title": "Total Procurement Spend",
+        "vsPrevious": "vs previous period"
+      },
+      "pendingApprovals": {
+        "title": "Pending Approvals",
+        "urgentCount": "{count} Urgent",
+        "requiresAttention": "awaiting sign-off"
+      },
+      "activeRequests": {
+        "title": "Active Requests & Evaluations",
+        "prCount": "{count} Open PRs",
+        "evalCount": "{count} Evaluations"
+      },
+      "approvedRequests": {
+        "title": "Approved Requests",
+        "count": "{count} Approved",
+        "inReviewCount": "{count} In review"
+      }
+    },
+    "months": {
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Nov"
+    },
+    "spendTrend": {
+      "title": "Monthly Procurement Spend Trend",
+      "series": {
+        "purchaseRequests": "Purchase Requests",
+        "evaluations": "Supplier Evaluations"
+      }
+    },
+    "spendBreakdown": {
+      "title": "Spend by Stage",
+      "description": "Distribution across request stages and evaluations.",
+      "documents": "{count} documents",
+      "channels": {
+        "approved": "Approved Requests",
+        "inReview": "In Review",
+        "draft": "Drafts",
+        "evaluations": "Supplier Evaluations"
+      }
+    },
+    "pendingTable": {
+      "title": "Approvals Awaiting Your Action",
+      "description": "Requests currently routed to your approval step.",
+      "columns": {
+        "code": "Document",
+        "subject": "Description & Department",
+        "step": "Current Step",
+        "submitted": "Submitted By",
+        "amount": "Amount"
+      }
+    },
+    "recentDocs": {
+      "title": "Recent Procurement Documents",
+      "description": "Latest activity across purchase requests and supplier evaluations.",
+      "viewAll": "All Purchase Requests",
+      "columns": {
+        "document": "Document",
+        "party": "Supplier / Requester",
+        "date": "Date",
+        "status": "Status",
+        "amount": "Amount"
+      }
+    },
+    "docTypes": {
+      "purchaseRequest": "Purchase Request",
+      "evaluation": "Supplier Evaluation"
+    },
+    "statuses": {
+      "approved": "Approved",
+      "in_review": "In review",
+      "returned": "Returned",
+      "rejected": "Rejected"
+    }
   }
 }
