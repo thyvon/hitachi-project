@@ -9,10 +9,9 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Baseline approval configuration: the Purchase Request workflow (the four
- * boxes of the official F-PM06-01-02 form), each decide step defaulting to
- * the admin responder (the submitter may override). Runtime rows are created
- * by the API, never here.
+ * Baseline approval configuration: one workflow per approval-bound subject
+ * type, each decide step defaulting to the admin responder (the submitter
+ * may override). Runtime rows are created by the API, never here.
  */
 class ApprovalsSeeder extends Seeder
 {
@@ -21,10 +20,36 @@ class ApprovalsSeeder extends Seeder
         $admin = User::query()->where('email', 'admin@hitachi.local')->first();
         $adminId = $admin?->getKey();
 
+        $this->seedWorkflow(
+            subjectType: 'purchase_request',
+            settingName: 'Purchase Request Approval',
+            flowCode: 'pr-standard',
+            adminId: $adminId,
+        );
+
+        $this->seedWorkflow(
+            subjectType: 'supplier_evaluation',
+            settingName: 'Supplier Evaluation Approval',
+            flowCode: 'se-standard',
+            adminId: $adminId,
+        );
+    }
+
+    /**
+     * One subject type's baseline: an active setting, its active flow, and
+     * the standard four-step chain (requestor → department leader →
+     * procurement → approval) every procurement document travels.
+     */
+    private function seedWorkflow(
+        string $subjectType,
+        string $settingName,
+        string $flowCode,
+        ?int $adminId,
+    ): void {
         $setting = ApprovalSetting::query()->firstOrCreate(
-            ['subject_type' => 'purchase_request'],
+            ['subject_type' => $subjectType],
             [
-                'name' => 'Purchase Request Approval',
+                'name' => $settingName,
                 'is_active' => true,
                 'created_by' => $adminId,
                 'updated_by' => $adminId,
@@ -32,7 +57,7 @@ class ApprovalsSeeder extends Seeder
         );
 
         $flow = ApprovalFlow::query()->firstOrCreate(
-            ['code' => 'pr-standard'],
+            ['code' => $flowCode],
             [
                 'approval_setting_id' => $setting->getKey(),
                 'name' => 'Standard',
