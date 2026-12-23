@@ -425,6 +425,7 @@
     },
     "form": {
       "inReview": "In review — editing is locked until a decision is made.",
+      "approvedState": "This document was approved — it is locked and can no longer be changed.",
       "reviewTitle": "Approval",
       "viewRequest": "View approval request",
       "rejectedState": "This document was rejected.",

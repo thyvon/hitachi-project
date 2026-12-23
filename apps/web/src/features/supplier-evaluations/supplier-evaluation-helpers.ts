@@ -119,28 +119,6 @@ export const matrixCell = "border border-border p-0.5 align-top text-xs";
 export const MATRIX_FIELD_MIN_HEIGHT = "min-h-7!";
 
 /**
- * Live twin of the sheet's wide cell — `(1 Unit 2.38$) 155 Unit *2.38$=368.28$` —
- * so the editor shows what will print. A preview only: the cell's stored
- * `expression` from the API stays the source of truth.
- */
-export function cellExpression(
-  qty: string,
-  unitPrice: string,
-  lineTotal: number
-): string | null {
-  if (qty.trim() === "" || unitPrice.trim() === "") return null;
-
-  const parsedQty = Number.parseFloat(qty);
-  const parsedUnit = Number.parseFloat(unitPrice);
-  if (!Number.isFinite(parsedQty) || !Number.isFinite(parsedUnit)) return null;
-
-  const unit = String(parsedUnit);
-  const total = String(lineTotal);
-
-  return `(1 Unit ${unit}$) ${String(parsedQty)} Unit *${unit}$=${total}$`;
-}
-
-/**
  * The sheet's group heading — Supplier A, Supplier B … by column position.
  * The printed form labels its supplier blocks this way; no stored field.
  */

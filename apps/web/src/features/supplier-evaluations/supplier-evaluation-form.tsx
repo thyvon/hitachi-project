@@ -15,8 +15,14 @@ import type {
 } from "@/lib/api/model";
 import { unwrap, withAuth } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { RequiredMark } from "@/components/required-mark";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -59,6 +65,9 @@ const EMPTY_FORM: SupplierEvaluationFormValue = {
   expressions: [[""], [""]],
   winners: [[false], [false]],
 };
+
+/** Colon-suffix field label — the sheet's toolbar and detail-page labels. */
+const labelClass = "shrink-0 text-xs after:ml-1 after:content-[':']";
 
 function toForm(
   resource?: SupplierEvaluationResource | null
@@ -141,6 +150,7 @@ export function SupplierEvaluationForm({
 }: SupplierEvaluationFormProps) {
   const t = useTranslations("supplierEvaluations.form");
   const tt = useTranslations("supplierEvaluations.table");
+  const ta = useTranslations("approvals.form");
   const meQuery = useMe();
   const isEdit = Boolean(supplierEvaluationId);
   const [form, setForm] = useState<SupplierEvaluationFormValue>(() => ({
@@ -282,6 +292,27 @@ export function SupplierEvaluationForm({
     );
   }
 
+  // The same status banners as the detail page — they explain why the
+  // fieldset locks as soon as the document leaves draft.
+  const statusBanner =
+    status === "in_review" ? (
+      <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+        {ta("inReview")}
+      </div>
+    ) : status === "approved" ? (
+      <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+        {ta("approvedState")}
+      </div>
+    ) : status === "rejected" ? (
+      <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+        {ta("rejectedState")}
+      </div>
+    ) : status === "returned" ? (
+      <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+        {ta("returnedState")}
+      </div>
+    ) : null;
+
   return (
     <div className="mt-1 min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -310,65 +341,57 @@ export function SupplierEvaluationForm({
         ) : null}
       </div>
 
-      <fieldset disabled={locked} className="min-w-0 border-0 p-0">
-        {/* One card, laid out like F-PM06-03-05: heading, subject/date line,
-            the comparison matrix, then the Noted box. */}
-        <Card size="sm" className="min-w-0 text-xs">
-          <CardContent className="min-w-0 space-y-4">
-            {/* The sheet title, centered like the printed header. */}
-            <h2 className="text-center text-xs font-bold tracking-tight text-primary">
-              {t("title")}
-            </h2>
+      {statusBanner}
 
-            <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-              <div className="flex min-w-0 flex-1 items-end gap-1.5">
-                <span className="shrink-0 text-xs font-medium">
-                  {t("subject")} <RequiredMark />:
-                </span>
+      <fieldset disabled={locked} className="min-w-0 border-0 p-0">
+        {/* The sheet as a card: title in the header, the subject/date toolbar,
+            the comparison matrix, then the Noted line — the printed
+            F-PM06-03-05 blocks in the app's card conventions. */}
+        <Card size="sm" className="min-w-0 text-xs">
+          <CardHeader>
+            <CardTitle className="text-xs">{t("title")}</CardTitle>
+          </CardHeader>
+          <CardContent className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-border pb-3">
+              <div className="flex min-w-56 flex-1 items-center gap-2">
+                <Label htmlFor="se-subject" className={labelClass}>
+                  {t("subject")} <RequiredMark />
+                </Label>
                 <Input
                   id="se-subject"
                   value={form.subject}
                   onChange={(e) => patch({ subject: e.target.value })}
                   placeholder={t("subject")}
                   aria-label={t("subject")}
-                  className="h-8 min-w-0 flex-1 border-0 border-b border-border bg-transparent px-1 text-xs shadow-none placeholder:text-xs placeholder:text-muted-foreground focus-visible:ring-0 md:text-xs"
+                  className="h-8 min-w-0 flex-1 text-xs md:text-xs"
                 />
               </div>
-              <div className="flex items-end gap-1.5">
-                <span className="shrink-0 text-xs font-medium">{t("date")}:</span>
+              <div className="flex items-center gap-2">
+                <Label className={labelClass}>{t("date")}</Label>
                 <DatePicker
                   value={form.evaluationDate}
                   onChange={(date) => patch({ evaluationDate: date })}
                   placeholder={t("date")}
-                  className="w-44 text-xs md:text-xs"
+                  className="h-8 w-44 text-xs md:text-xs"
                 />
               </div>
             </div>
 
-            <SupplierEvaluationMatrix
-              value={{
-                lines: form.lines,
-                suppliers: form.suppliers,
-                prices: form.prices,
-                expressions: form.expressions,
-                winners: form.winners,
-              }}
-              onChange={patchMatrix}
-            />
+            <SupplierEvaluationMatrix value={form} onChange={patchMatrix} />
 
-            {/* The sheet's closing line: Noted: and the note, no box. */}
-            <div className="flex items-start gap-1.5">
-              <span className="shrink-0 text-xs font-medium">
+            {/* The sheet's closing line: Noted: and the note. */}
+            <div className="space-y-2 border-t border-border pt-3">
+              <Label htmlFor="se-note" className="text-xs">
                 {t("noted")}
-              </span>
+              </Label>
               <Textarea
                 id="se-note"
                 value={form.note}
                 onChange={(e) => patch({ note: e.target.value })}
                 placeholder={t("note")}
                 aria-label={t("note")}
-                rows={1}
-                className="min-h-7 flex-1 border-0 bg-transparent px-0 py-0 text-xs shadow-none placeholder:text-xs placeholder:text-muted-foreground focus-visible:ring-0 md:text-xs"
+                rows={2}
+                className="min-h-12 text-xs placeholder:text-xs md:text-xs"
               />
             </div>
           </CardContent>
