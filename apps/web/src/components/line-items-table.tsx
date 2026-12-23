@@ -8,7 +8,12 @@ import { cn } from "@/lib/utils";
 
 export const headCell =
   "border border-border bg-muted/60 px-2 py-1.5 text-left text-sm font-medium";
-export const bodyCell = "border border-border p-1 align-top text-sm";
+/**
+ * `align-middle` (procurement-system ships `align-top` here): cells that do
+ * not fill the row — plain text like Description — must sit on the same line
+ * level as the `h-8` wrapped cells instead of clinging to the top edge.
+ */
+export const bodyCell = "border border-border p-1 align-middle text-sm";
 /** Fixed 32px so every editable cell in a row shares one height token. */
 export const cellInputClass =
   "h-8 rounded-none border-border/60 bg-background px-1.5 text-xs shadow-none placeholder:text-xs md:text-xs";
