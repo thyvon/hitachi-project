@@ -341,13 +341,20 @@ export function PurchaseRequestDetail({
                   key: "code",
                   label: tf("code"),
                   width: "w-32",
-                  cell: (line) => line.code || "—",
+                  cell: (line) => (
+                    <span className="flex h-8 items-center text-xs">
+                      {line.code || "—"}
+                    </span>
+                  ),
                 },
                 {
                   key: "description",
                   label: tf("description"),
                   cell: (line) => (
-                    <span className="block truncate" title={line.description}>
+                    <span
+                      className="block truncate text-xs"
+                      title={line.description}
+                    >
                       {line.description}
                     </span>
                   ),
