@@ -30,8 +30,8 @@ function orDash(value: string | null | undefined): string {
 }
 
 const LEADING_COLUMNS = 3;
-/** procurement-system steps the read-only sheet's headers down to `text-xs` too. */
-const head = cn(printHead, "text-xs");
+/** procurement-system keeps the read-only sheet's headers at `text-xs` — the shared `printHead` token already is. */
+const head = printHead;
 /** Expression, Price and Line Total — the sheet's three cells per block. */
 const SUPPLIER_SPAN = 3;
 

@@ -323,7 +323,7 @@ export function SupplierEvaluationMatrix({
                   colSpan={4}
                 >
                   <div className="flex items-center justify-center gap-1.5">
-                    <span className="text-sm">
+                    <span>
                       {t("supplierGroup", { n: supplierLetter(index) })}
                     </span>
                     {index >= 2 && suppliers.length > 2 ? (
@@ -376,7 +376,7 @@ export function SupplierEvaluationMatrix({
                     )}
                     scope="col"
                   >
-                    <span className="text-[11px]">{t("winner")}</span>
+                    <span>{t("winner")}</span>
                   </th>
                 </Fragment>
               ))}

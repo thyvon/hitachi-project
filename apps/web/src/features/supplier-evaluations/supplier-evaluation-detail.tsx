@@ -142,6 +142,61 @@ export function SupplierEvaluationDetail({
       </div>
     ) : null;
 
+  // The document facts, lifted out of the card into a strip under the page
+  // header. The embedded view (approval page) has no header to hang them
+  // on, so it keeps them inside the card.
+  const metaRows = (
+    <>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex items-center gap-1">
+          <Label className="text-left text-xs after:ml-1 after:content-[':']">
+            {tf("subject")}
+          </Label>
+          <p className="text-xs">{evaluation.subject || "—"}</p>
+        </div>
+        <div className="flex items-center gap-1">
+          <Label className="text-left text-xs after:ml-1 after:content-[':']">
+            {tf("evaluationDate")}
+          </Label>
+          <p className="text-xs tabular-nums">
+            {formatDate(evaluation.evaluationDate)}
+          </p>
+        </div>
+        <div className="flex items-center gap-1">
+          <Label className="text-left text-xs after:ml-1 after:content-[':']">
+            {tf("recommended")}
+          </Label>
+          <p className="text-xs">{recommended?.supplierName || "—"}</p>
+        </div>
+        <div className="flex items-center gap-1">
+          <Label className="text-left text-xs after:ml-1 after:content-[':']">
+            {tf("awardedTotal")}
+          </Label>
+          <p className="text-xs tabular-nums">
+            {formatMoney(Number(evaluation.awardedTotal ?? 0), "USD")}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex items-center gap-1">
+          <Label className="text-left text-xs after:ml-1 after:content-[':']">
+            {tt("updatedAt")}
+          </Label>
+          <p className="text-xs tabular-nums">
+            {formatDateTime(evaluation.updatedAt)}
+          </p>
+        </div>
+        <div className="flex items-center gap-1">
+          <Label className="text-left text-xs after:ml-1 after:content-[':']">
+            {tt("createdBy")}
+          </Label>
+          <p className="text-xs">{evaluation.createdBy || "—"}</p>
+        </div>
+      </div>
+    </>
+  );
+
   const matrixCard = (
     <Card size="sm" className="min-w-0 text-xs">
       <CardHeader>
@@ -151,59 +206,7 @@ export function SupplierEvaluationDetail({
         <SupplierEvaluationMatrixReadOnly evaluation={evaluation} />
 
         <div className="space-y-3 border-t border-border pt-3">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <div className="flex items-center gap-1">
-              <Label className="text-left text-xs after:ml-1 after:content-[':']">
-                {tf("code")}
-              </Label>
-              <p className="font-mono text-xs">{evaluation.code}</p>
-            </div>
-            <div className="flex items-center gap-1">
-              <Label className="text-left text-xs after:ml-1 after:content-[':']">
-                {tf("subject")}
-              </Label>
-              <p className="text-xs">{evaluation.subject || "—"}</p>
-            </div>
-            <div className="flex items-center gap-1">
-              <Label className="text-left text-xs after:ml-1 after:content-[':']">
-                {tf("evaluationDate")}
-              </Label>
-              <p className="text-xs tabular-nums">
-                {formatDate(evaluation.evaluationDate)}
-              </p>
-            </div>
-            <div className="flex items-center gap-1">
-              <Label className="text-left text-xs after:ml-1 after:content-[':']">
-                {tf("recommended")}
-              </Label>
-              <p className="text-xs">{recommended?.supplierName || "—"}</p>
-            </div>
-            <div className="flex items-center gap-1">
-              <Label className="text-left text-xs after:ml-1 after:content-[':']">
-                {tf("awardedTotal")}
-              </Label>
-              <p className="text-xs tabular-nums">
-                {formatMoney(Number(evaluation.awardedTotal ?? 0), "USD")}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <div className="flex items-center gap-1">
-              <Label className="text-left text-xs after:ml-1 after:content-[':']">
-                {tt("updatedAt")}
-              </Label>
-              <p className="text-xs tabular-nums">
-                {formatDateTime(evaluation.updatedAt)}
-              </p>
-            </div>
-            <div className="flex items-center gap-1">
-              <Label className="text-left text-xs after:ml-1 after:content-[':']">
-                {tt("createdBy")}
-              </Label>
-              <p className="text-xs">{evaluation.createdBy || "—"}</p>
-            </div>
-          </div>
+          {embedded ? metaRows : null}
 
           <div className="space-y-2">
             <Label className="text-left text-xs after:ml-1 after:content-[':']">
@@ -292,6 +295,11 @@ export function SupplierEvaluationDetail({
               </Button>
             ) : null}
           </div>
+        </div>
+
+        {/* The document facts sit with the header, not below the matrix. */}
+        <div className="space-y-2 border-b border-border pb-3">
+          {metaRows}
         </div>
 
         {banner}

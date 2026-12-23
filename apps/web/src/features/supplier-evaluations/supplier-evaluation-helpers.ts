@@ -98,11 +98,12 @@ export const LEADING_COLUMNS_WIDTH =
  * Header and totals cells from the print sheet, so the grid still reads like
  * F-PM06-03-05. The item rows themselves use the line-items grid's tokens
  * (`@/components/line-items-table`) — every editable grid in the app shares
- * one cell style. Keep these two in sync with
+ * one cell style. `text-xs` everywhere, like procurement-system: header and
+ * body cells never mix sizes. Keep these two in sync with
  * `Modules/Procurement/resources/views/print/supplier-evaluation.blade.php`.
  */
 export const printHead =
-  "border border-border bg-muted/60 px-1.5 py-1 text-center text-sm font-medium align-middle";
+  "border border-border bg-muted/60 px-1.5 py-1 text-center text-xs font-medium align-middle";
 export const printCell = "border border-border p-0.5 align-middle text-xs";
 /**
  * The line-items cell (`@/components/line-items-table`) tightened for this
