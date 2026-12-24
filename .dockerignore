@@ -11,8 +11,9 @@
 apps/api/vendor
 
 # Environment files must never enter an image (compose passes .env.production
-# at runtime instead)
-.env*
+# at runtime instead). **/.env* — a root-only .env* still matched nothing
+# nested, which baked apps/api/.env (dev APP_ENV/APP_KEY) into the api image.
+**/.env*
 
 # Runtime state — the production image seeds its own storage skeleton; never
 # bake dev logs, compiled views or a host-built storage symlink

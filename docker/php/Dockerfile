@@ -33,10 +33,10 @@ WORKDIR /var/www/html
 COPY apps/api/package.json apps/api/package-lock.json ./
 RUN npm ci
 
-COPY apps/api/vite.config.js ./
-# Contents of resources/ land IN ./resources (Docker copies dir contents),
-# matching the entry paths vite.config.js declares.
-COPY apps/api/resources ./resources
+# Full tree, not just resources/: print.css's @source directives scan
+# Modules/**/resources/views — without them Tailwind drops every utility used
+# only by the module sheets and prod styling diverges from a local build.
+COPY apps/api/ ./
 RUN npm run build
 
 # ---------------------------------------------------------------------------
