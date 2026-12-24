@@ -18,4 +18,7 @@ apps/api/vendor
 # bake dev logs, compiled views or a host-built storage symlink
 apps/api/storage
 apps/api/public/storage
+# Host-built print stylesheet — stale hashed files would linger next to the
+# fresh one; the production image builds its own (print-assets stage).
+apps/api/public/build
 apps/api/bootstrap/cache/*.php

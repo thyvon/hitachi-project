@@ -20,6 +20,26 @@ COPY apps/api/ ./
 RUN composer dump-autoload --optimize --no-scripts
 
 # ---------------------------------------------------------------------------
+# Print sheet stylesheet (resources/css/print.css → public/build). Vite inlines
+# the sheet fonts as data URIs because the PDF renderer embeds this CSS into
+# the HTML and must never fetch assets over the network (Gotenberg cannot
+# reach APP_URL). public/build is gitignored, so the artifact is built here
+# instead of being copied from the host.
+# ---------------------------------------------------------------------------
+FROM node:22-alpine AS print-assets
+
+WORKDIR /var/www/html
+
+COPY apps/api/package.json apps/api/package-lock.json ./
+RUN npm ci
+
+COPY apps/api/vite.config.js ./
+# Contents of resources/ land IN ./resources (Docker copies dir contents),
+# matching the entry paths vite.config.js declares.
+COPY apps/api/resources ./resources
+RUN npm run build
+
+# ---------------------------------------------------------------------------
 # Production stage (docker-compose.prod.yml: target: production): php-fpm with
 # the code baked in — no source bind-mount, OPcache serving immutable code.
 # ---------------------------------------------------------------------------
@@ -58,6 +78,10 @@ RUN mkdir -p \
 # dev copy under apps/api/storage; the repo-root "Sample Logo.png" — the only
 # root-level *Logo*.png — is the source).
 COPY --chown=www-data:www-data *Logo*.png storage/app/public/logo.png
+
+# Built print stylesheet the sheets inline via PrintStylesheet (manifest +
+# inlined-font CSS); comes from the node stage, never from the host.
+COPY --from=print-assets --chown=www-data:www-data /var/www/html/public/build ./public/build
 
 # The image is immutable — revalidating timestamps per request is pure overhead.
 RUN { \
