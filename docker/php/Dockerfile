@@ -120,7 +120,11 @@ RUN { \
 
 EXPOSE 9000
 
-CMD ["php-fpm"]
+# Rebuild the config/route/view/event caches on every boot: bootstrap/cache
+# lives in the container's writable layer (only storage/ is a volume), so a
+# recreate would otherwise leave each request re-parsing config and routes.
+# The image stays immutable — caches are derived state, regenerated at start.
+CMD ["sh", "-c", "php artisan optimize --no-interaction && exec php-fpm"]
 
 # ---------------------------------------------------------------------------
 # Dev stage — DEFAULT target (docker-compose.yml builds this one): PHP CLI for

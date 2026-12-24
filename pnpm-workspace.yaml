@@ -5,3 +5,9 @@ allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
   esbuild: true
+
+# Security pins for transitive dev tooling (eslint/typescript-estree chains):
+# the ranges already allow these versions, the lockfile resolution was stale.
+overrides:
+  cross-spawn: ^7.1.2
+  "minimatch@^11": ^11.0.22

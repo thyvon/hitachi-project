@@ -19,6 +19,8 @@ services:
     image: nginx:alpine
     container_name: hitachi-nginx
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:8091:80"
     configs:
@@ -55,6 +57,8 @@ services:
       target: production
     container_name: hitachi-api
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     env_file:
       - .env.production
     environment:
@@ -96,6 +100,8 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?set NEXT_PUBLIC_API_URL in .env.production}
     container_name: hitachi-web
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       api:
         condition: service_healthy
@@ -212,6 +218,8 @@ configs:
           listen 80 default_server;
           server_name hitachi.systemsolution.online www.hitachi.systemsolution.online;
 
+          # Version disclosure serves no one behind the proxy.
+          server_tokens off;
           charset utf-8;
           client_max_body_size 64M;
 
