@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Policies\ApprovalFlowPolicy;
 use App\Policies\ApprovalPolicy;
 use App\Policies\ApprovalSettingPolicy;
+use App\Policies\RolePolicy;
 use App\Policies\UserPolicy;
 use App\Repositories\ApprovalRequestRepository;
 use App\Repositories\ApprovalRequestRepositoryInterface;
@@ -23,6 +24,7 @@ use Illuminate\Support\ServiceProvider;
 use Spatie\Health\Checks\Checks\DatabaseCheck;
 use Spatie\Health\Checks\Checks\RedisCheck;
 use Spatie\Health\Facades\Health;
+use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -47,6 +49,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ApprovalRequest::class, ApprovalPolicy::class);
         Gate::policy(ApprovalSetting::class, ApprovalSettingPolicy::class);
         Gate::policy(ApprovalFlow::class, ApprovalFlowPolicy::class);
+        // Spatie's Role lives outside App\Models, so policy auto-discovery
+        // never finds it — register explicitly.
+        Gate::policy(Role::class, RolePolicy::class);
     }
 
     private function validateConfig(): void

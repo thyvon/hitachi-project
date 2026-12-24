@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\IndexUsersRequest;
+use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateAvatarRequest;
 use App\Http\Requests\UpdateSignatureRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -13,6 +14,7 @@ use App\Services\AvatarService;
 use App\Services\SignatureService;
 use App\Support\Http\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
@@ -41,6 +43,30 @@ class UserController extends Controller
                 'total' => $paginator->total(),
             ]
         );
+    }
+
+    public function store(StoreUserRequest $request): JsonResponse
+    {
+        $this->authorize('create', User::class);
+
+        $data = $request->validated();
+        $roles = collect(Arr::pull($data, 'roles') ?? []);
+
+        // Status default is stamped here, not read back from the DB default:
+        // the fresh model instance has no column values until it is re-queried.
+        $data['is_active'] ??= true;
+
+        $user = DB::transaction(function () use ($data, $roles) {
+            $user = $this->users->create($data);
+
+            if ($roles->isNotEmpty()) {
+                $user->syncRoles($roles->all());
+            }
+
+            return $user;
+        });
+
+        return ApiResponse::success(new UserResource($user->load(['roles'])), 201);
     }
 
     public function show(User $user): UserResource

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -55,6 +56,56 @@ it('lists users for staff (view permission)', function () {
     $this->withToken($this->staffToken)
         ->getJson('/api/v1/users')
         ->assertOk();
+});
+
+it('creates a user with roles', function () {
+    $this->withToken($this->adminToken)
+        ->postJson('/api/v1/users', [
+            'name' => 'New Person',
+            'email' => 'new@hitachi.local',
+            'password' => 'initial-secret-1',
+            'roles' => ['staff'],
+        ])
+        ->assertStatus(201)
+        ->assertJsonStructure(['data' => ['id', 'name', 'email', 'isActive', 'roles']])
+        ->assertJsonPath('data.name', 'New Person')
+        ->assertJsonPath('data.email', 'new@hitachi.local')
+        ->assertJsonPath('data.isActive', true)
+        ->assertJsonPath('data.roles', ['staff']);
+
+    $created = User::where('email', 'new@hitachi.local')->firstOrFail();
+
+    expect($created->hasRole('staff'))->toBeTrue()
+        ->and(Hash::check('initial-secret-1', $created->password))->toBeTrue();
+});
+
+it('forbids staff from creating a user (manage required)', function () {
+    $this->withToken($this->staffToken)
+        ->postJson('/api/v1/users', [
+            'name' => 'Sneaky',
+            'email' => 'sneaky@hitachi.local',
+            'password' => 'initial-secret-1',
+        ])
+        ->assertStatus(403);
+
+    expect(User::where('email', 'sneaky@hitachi.local')->exists())->toBeFalse();
+});
+
+it('validates create input', function () {
+    $this->withToken($this->adminToken)
+        ->postJson('/api/v1/users', ['name' => '', 'email' => 'not-an-email', 'password' => 'short'])
+        ->assertStatus(422)
+        ->assertJsonStructure(['statusCode', 'message', 'errors']);
+});
+
+it('rejects a duplicate email on create', function () {
+    $this->withToken($this->adminToken)
+        ->postJson('/api/v1/users', [
+            'name' => 'Duplicate',
+            'email' => 'admin@hitachi.local',
+            'password' => 'initial-secret-1',
+        ])
+        ->assertStatus(422);
 });
 
 it('filters users by search', function () {

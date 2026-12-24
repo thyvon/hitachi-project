@@ -5,6 +5,7 @@ use App\Http\Controllers\ApprovalRequestController;
 use App\Http\Controllers\ApprovalSettingController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,12 +30,24 @@ Route::prefix('v1')->group(function (): void {
 
     Route::middleware('auth:sanctum')->prefix('users')->name('users.')->group(function (): void {
         Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::post('/', [UserController::class, 'store'])->name('store');
         Route::get('/{user}', [UserController::class, 'show'])->name('show');
         Route::patch('/{user}', [UserController::class, 'update'])->name('update');
         Route::post('/{user}/avatar', [UserController::class, 'updateAvatar'])->name('avatar');
         Route::post('/{user}/signature', [UserController::class, 'updateSignature'])->name('signature');
         Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
     });
+
+    Route::middleware('auth:sanctum')->prefix('roles')->name('roles.')->group(function (): void {
+        Route::get('/', [RoleController::class, 'index'])->name('index');
+        Route::post('/', [RoleController::class, 'store'])->name('store');
+        Route::patch('/{role}', [RoleController::class, 'update'])->name('update');
+        Route::delete('/{role}', [RoleController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::middleware('auth:sanctum')
+        ->get('permissions', [RoleController::class, 'permissions'])
+        ->name('permissions.index');
 
     Route::middleware('auth:sanctum')->prefix('approvals')->name('approvals.')->group(function (): void {
         Route::get('preview', [ApprovalRequestController::class, 'preview'])->name('preview');

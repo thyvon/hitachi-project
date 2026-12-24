@@ -42,6 +42,15 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Sanctum registers this guard itself but leaves `provider` null, and
+        // Spatie resolves the user model from the provider (`getModelForGuard`)
+        // — without it, Role::users() cannot build its relation. Sanctum
+        // merges its defaults under this entry, so ours wins.
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
     ],
 
     /*
