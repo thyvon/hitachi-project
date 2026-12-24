@@ -5,5 +5,6 @@ export * from './auth/auth';
 export * from './employee-profile/employee-profile';
 export * from './health/health';
 export * from './purchase-request/purchase-request';
+export * from './role/role';
 export * from './supplier-evaluation/supplier-evaluation';
 export * from './user/user';

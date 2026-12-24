@@ -12,6 +12,7 @@ import {
   FileCheck2,
   LayoutDashboard,
   ShoppingBag,
+  ShieldCheck,
   Users,
 } from "lucide-react"
 import { approvalsInboxCount } from "@/lib/api/approval-request/approval-request"
@@ -56,6 +57,7 @@ const navItems: NavItem[] = [
     ],
   },
   { key: "users", href: "/users", icon: Users },
+  { key: "roles", href: "/roles", icon: ShieldCheck },
   { key: "approvals", href: "/approvals", icon: FileCheck2 },
 ]
 

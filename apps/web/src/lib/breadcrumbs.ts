@@ -10,6 +10,7 @@
  */
 export const ROUTE_CRUMBS: Record<string, (string | null)[]> = {
   "/users": ["nav.users"],
+  "/roles": ["nav.roles"],
   "/purchase-requests": ["nav.purchaseRequests"],
   "/supplier-evaluations": ["nav.supplierEvaluations"],
   "/approvals": ["nav.approvals"],
@@ -19,6 +20,7 @@ export const ROUTE_CRUMBS: Record<string, (string | null)[]> = {
 const SEGMENT_FALLBACKS: Record<string, string> = {
   dashboard: "nav.dashboard",
   users: "nav.users",
+  roles: "nav.roles",
   "purchase-requests": "nav.purchaseRequests",
   "supplier-evaluations": "nav.supplierEvaluations",
   approvals: "nav.approvals",

@@ -45,6 +45,7 @@
   "nav": {
     "dashboard": "ផ្ទាំងគ្រប់គ្រង",
     "users": "អ្នកប្រើប្រាស់",
+    "roles": "តួនាទី",
     "procurement": "ផ្នែកលទ្ធកម្ម",
     "purchaseRequests": "សំណើទិញ",
     "supplierEvaluations": "ការវាយតម្លៃអ្នកផ្គត់ផ្គង់",
@@ -81,7 +82,78 @@
       "allStatuses": "ស្ថានភាពទាំងអស់",
       "active": "សកម្ម",
       "inactive": "អសកម្ម",
-      "openMenu": "បើកម៉ឺនុយ"
+      "openMenu": "បើកម៉ឺនុយ",
+      "newTitle": "បង្កើតអ្នកប្រើថ្មី",
+      "edit": "កែសម្រួល",
+      "deactivate": "ធ្វើឲ្យអសកម្ម",
+      "reactivate": "ធ្វើឲ្យសកម្ម",
+      "deactivateTitle": "ធ្វើឲ្យអ្នកប្រើអសកម្ម",
+      "deactivateDescription": "ការធ្វើឲ្យ {name} អសកម្មនឹងបញ្ចប់ការចូលប្រើ។ ទិន្នន័យនៅតែរក្សាទុក។",
+      "deactivating": "កំពុងដំណើរការ…",
+      "cancelAction": "បោះបង់",
+      "confirmDeactivate": "អនុម័ត",
+      "deactivated": "បានធ្វើឲ្យអសកម្ម។",
+      "reactivated": "បានធ្វើឲ្យសកម្ម។",
+      "loadFailed": "មិនអាចទាញយកបញ្ជីអ្នកប្រើបាន។"
+    },
+    "dialog": {
+      "newTitle": "បង្កើតអ្នកប្រើថ្មី",
+      "newDescription": "បង្កើតគណនីហើយកំណត់តួនាទី។",
+      "editTitle": "កែសម្រួលអ្នកប្រើ",
+      "editDescription": "ផ្លាស់ប្តូរព័ត៌មាន ពាក្យសម្ងាត់ តួនាទី ឬស្ថានភាព។",
+      "name": "ឈ្មោះ",
+      "namePlaceholder": "ឈ្មោះពេញ",
+      "password": "ពាក្យសម្ងាត់",
+      "newPasswordHint": "យ៉ាងហោច ១០ តួអក្ខរ៍ — អ្នកប្រើអាចផ្លាស់ប្តូរនៅពេលក្រោយ។",
+      "resetPasswordHint": "ទុកឲ្យនៅទំនេរដើម្បីរក្សាពាក្យសម្ងាត់បច្ចុប្បន្ន។",
+      "roles": "តួនាទី",
+      "rolesHint": "សិទ្ធិមកពីតួនាទីដែលបានកំណត់។",
+      "active": "សកម្ម",
+      "activeHint": "អ្នកប្រើដែលអសកម្មមិនអាចចូលបាន។",
+      "created": "បានបង្កើតអ្នកប្រើ។",
+      "updated": "បានកែសម្រួលអ្នកប្រើ។",
+      "saving": "កំពុងរក្សាទុក…",
+      "save": "រក្សាទុក",
+      "cancel": "បោះបង់"
+    }
+  },
+  "roles": {
+    "columns": {
+      "name": "តួនាទី",
+      "permissions": "សិទ្ធិ",
+      "users": "អ្នកប្រើ"
+    },
+    "table": {
+      "title": "តួនាទី",
+      "searchPlaceholder": "តម្រៀងតាមឈ្មោះតួនាទី...",
+      "openMenu": "បើកម៉ឺនុយ",
+      "newTitle": "តួនាទីថ្មី",
+      "edit": "កែសម្រួល",
+      "delete": "លុប",
+      "system": "ប្រព័ន្ធ",
+      "deleteTitle": "លុបតួនាទី",
+      "deleteDescription": "តើលុបតួនាទី {name} មែនទេ? អ្នកដែលកាន់តួនាទីនេះនឹងបាត់បង់សិទ្ធិ។",
+      "deleting": "កំពុងលុប…",
+      "cancelAction": "បោះបង់",
+      "confirmDelete": "លុប",
+      "deleted": "បានលុបតួនាទី។",
+      "loadFailed": "មិនអាចទាញយកតួនាទីបាន។"
+    },
+    "dialog": {
+      "newTitle": "តួនាទីថ្មី",
+      "newDescription": "បង្កើតតួនាទីហើយកំណត់សិទ្ធិ។",
+      "editTitle": "កែសម្រួលតួនាទី",
+      "editDescription": "ផ្លាស់ប្តូរឈ្មោះឬសិទ្ធិ។",
+      "roleName": "ឈ្មោះតួនាទី",
+      "roleNamePlaceholder": "ឧ. reviewer",
+      "permissions": "សិទ្ធិ",
+      "permissionsHint": "ចាត់ជាក្រុមតាមមុខងារ — ធីកអ្វីដែលតួនាទីនេះអាចធ្វើបាន។",
+      "noPermissions": "មិនទាន់មានសិទ្ធី។",
+      "created": "បានបង្កើតតួនាទី។",
+      "updated": "បានកែសម្រួលតួនាទី។",
+      "saving": "កំពុងរក្សាទុក…",
+      "save": "រក្សាទុក",
+      "cancel": "បោះបង់"
     }
   },
   "employees": {

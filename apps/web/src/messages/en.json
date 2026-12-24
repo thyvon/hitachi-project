@@ -45,6 +45,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "users": "Users",
+    "roles": "Roles",
     "procurement": "Procurement",
     "purchaseRequests": "Purchase Requests",
     "supplierEvaluations": "Supplier Evaluations",
@@ -81,7 +82,78 @@
       "allStatuses": "All statuses",
       "active": "Active",
       "inactive": "Inactive",
-      "openMenu": "Open menu"
+      "openMenu": "Open menu",
+      "newTitle": "New user",
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "deactivateTitle": "Deactivate user",
+      "deactivateDescription": "Deactivating {name} signs them out and blocks sign-in. Their records stay intact.",
+      "deactivating": "Deactivating…",
+      "cancelAction": "Cancel",
+      "confirmDeactivate": "Deactivate",
+      "deactivated": "User deactivated.",
+      "reactivated": "User reactivated.",
+      "loadFailed": "Failed to load users."
+    },
+    "dialog": {
+      "newTitle": "New user",
+      "newDescription": "Create an account and assign its roles.",
+      "editTitle": "Edit user",
+      "editDescription": "Change the profile, password, roles or status.",
+      "name": "Name",
+      "namePlaceholder": "Full name",
+      "password": "Password",
+      "newPasswordHint": "At least 10 characters — the user can change it later.",
+      "resetPasswordHint": "Leave blank to keep the current password.",
+      "roles": "Roles",
+      "rolesHint": "Permissions come from the assigned roles.",
+      "active": "Active",
+      "activeHint": "Inactive users cannot sign in.",
+      "created": "User created.",
+      "updated": "User updated.",
+      "saving": "Saving…",
+      "save": "Save",
+      "cancel": "Cancel"
+    }
+  },
+  "roles": {
+    "columns": {
+      "name": "Role",
+      "permissions": "Permissions",
+      "users": "Users"
+    },
+    "table": {
+      "title": "Roles",
+      "searchPlaceholder": "Filter by role...",
+      "openMenu": "Open menu",
+      "newTitle": "New role",
+      "edit": "Edit",
+      "delete": "Delete",
+      "system": "System",
+      "deleteTitle": "Delete role",
+      "deleteDescription": "Delete the {name} role? Anyone holding it loses those permissions.",
+      "deleting": "Deleting…",
+      "cancelAction": "Cancel",
+      "confirmDelete": "Delete",
+      "deleted": "Role deleted.",
+      "loadFailed": "Failed to load roles."
+    },
+    "dialog": {
+      "newTitle": "New role",
+      "newDescription": "Create a role and choose what it may do.",
+      "editTitle": "Edit role",
+      "editDescription": "Rename the role or change its permissions.",
+      "roleName": "Role name",
+      "roleNamePlaceholder": "e.g. reviewer",
+      "permissions": "Permissions",
+      "permissionsHint": "Grouped by capability — tick what this role may do.",
+      "noPermissions": "No permissions available yet.",
+      "created": "Role created.",
+      "updated": "Role updated.",
+      "saving": "Saving…",
+      "save": "Save",
+      "cancel": "Cancel"
     }
   },
   "employees": {

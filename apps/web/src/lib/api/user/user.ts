@@ -27,6 +27,7 @@ import type {
   AuthenticationExceptionResponse,
   AuthorizationExceptionResponse,
   ModelNotFoundExceptionResponse,
+  StoreUserRequest,
   UpdateAvatarRequest,
   UpdateSignatureRequest,
   UpdateUserRequest,
@@ -36,6 +37,7 @@ import type {
   UsersIndexParams,
   UsersShow200,
   UsersSignature200,
+  UsersStore201,
   UsersUpdate200,
   ValidationExceptionResponse
 } from '../model';
@@ -257,6 +259,135 @@ export function useUsersIndexSuspense<TData = Awaited<ReturnType<typeof usersInd
   const queryOptions = getUsersIndexSuspenseQueryOptions(params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type usersStoreResponse201 = {
+  data: UsersStore201
+  status: 201
+}
+
+export type usersStoreResponse401 = {
+  data: AuthenticationExceptionResponse
+  status: 401
+}
+
+export type usersStoreResponse403 = {
+  data: AuthorizationExceptionResponse
+  status: 403
+}
+
+export type usersStoreResponse422 = {
+  data: ValidationExceptionResponse
+  status: 422
+}
+
+export type usersStoreResponseSuccess = (usersStoreResponse201) & {
+  headers: Headers;
+};
+export type usersStoreResponseError = (usersStoreResponse401 | usersStoreResponse403 | usersStoreResponse422) & {
+  headers: Headers;
+};
+
+export type usersStoreResponse = (usersStoreResponseSuccess | usersStoreResponseError)
+
+export const getUsersStoreUrl = () => {
+
+
+
+
+  return `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`
+}
+
+export const usersStore = async (storeUserRequest: StoreUserRequest, options?: RequestInit): Promise<usersStoreResponse> => {
+
+  const res = await fetch(getUsersStoreUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(storeUserRequest)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: usersStoreResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as usersStoreResponse
+}
+
+
+
+
+
+export const getUsersStoreQueryKey = (storeUserRequest?: StoreUserRequest,) => {
+    return [
+    'POST', `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users`, storeUserRequest
+    ] as const;
+    }
+
+
+export const getUsersStoreQueryOptions = <TData = Awaited<ReturnType<typeof usersStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(storeUserRequest: StoreUserRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersStore>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUsersStoreQueryKey(storeUserRequest);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof usersStore>>> = ({ signal }) => usersStore(storeUserRequest, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof usersStore>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UsersStoreQueryResult = NonNullable<Awaited<ReturnType<typeof usersStore>>>
+export type UsersStoreQueryError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse
+
+
+export function useUsersStore<TData = Awaited<ReturnType<typeof usersStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ storeUserRequest: StoreUserRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersStore>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersStore>>,
+          TError,
+          Awaited<ReturnType<typeof usersStore>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUsersStore<TData = Awaited<ReturnType<typeof usersStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ storeUserRequest: StoreUserRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersStore>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersStore>>,
+          TError,
+          Awaited<ReturnType<typeof usersStore>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUsersStore<TData = Awaited<ReturnType<typeof usersStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ storeUserRequest: StoreUserRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersStore>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUsersStore<TData = Awaited<ReturnType<typeof usersStore>>, TError = AuthenticationExceptionResponse | AuthorizationExceptionResponse | ValidationExceptionResponse>(
+ storeUserRequest: StoreUserRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersStore>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUsersStoreQueryOptions(storeUserRequest,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

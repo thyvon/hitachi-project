@@ -1,14 +1,15 @@
 "use client"
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { toast } from "sonner"
 import { createColumnHelper, type ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, UserCircle } from "lucide-react"
-import { usersIndex } from "@/lib/api/user/user"
+import { Ban, MoreHorizontal, Pencil, Plus, Power, UserCircle } from "lucide-react"
+import { usersDestroy, usersIndex, usersUpdate } from "@/lib/api/user/user"
 import type { UserResource } from "@/lib/api/model"
-import { unwrapWithMeta, withAuth } from "@/lib/api-client"
+import { unwrap, unwrapWithMeta, withAuth } from "@/lib/api-client"
 import { DataTable } from "@/components/ui/data-table"
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton"
 import { DataTableColumnHeader } from "@/components/ui/data-table-column-header"
@@ -26,6 +27,8 @@ import {
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { useMe } from "@/hooks/use-me"
 import { EmployeeProfileDialog } from "@/features/employees/employee-profile-dialog"
+import { DeactivateUserDialog } from "./components/deactivate-user-dialog"
+import { UserFormDialog } from "./components/user-form-dialog"
 
 type UsersPage = {
   data: UserResource[]
@@ -44,10 +47,20 @@ const initialsOf = (name: string) =>
 
 function useUserColumns({
   canViewProfiles,
+  canManage,
+  currentUserId,
   onProfile,
+  onEdit,
+  onDeactivate,
+  onReactivate,
 }: {
   canViewProfiles: boolean
+  canManage: boolean
+  currentUserId: number | null
   onProfile: (user: UserResource) => void
+  onEdit: (user: UserResource) => void
+  onDeactivate: (user: UserResource) => void
+  onReactivate: (user: UserResource) => void
 }): ColumnDef<DataTableFeatures, UserResource>[] {
   const tc = useTranslations("users.columns")
   const tt = useTranslations("users.table")
@@ -65,7 +78,7 @@ function useUserColumns({
               <AvatarImage src={row.original.avatar} alt="" />
             )}
             <AvatarFallback className="text-xs">
-              {initialsOf(row.original.name)}
+              {initialsOf(row.getValue("name"))}
             </AvatarFallback>
           </Avatar>
           <span className="font-medium">{row.getValue("name")}</span>
@@ -112,30 +125,59 @@ function useUserColumns({
         </span>
       ),
     }),
-    ...(canViewProfiles
+    ...(canViewProfiles || canManage
       ? [
           columnHelper.display({
             id: "actions",
             enableSorting: false,
             enableHiding: false,
-            cell: ({ row }) => (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={<Button variant="ghost" className="size-8 p-0" />}
-                >
-                  <span className="sr-only">{tt("openMenu")}</span>
-                  <MoreHorizontal className="size-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuGroup>
-                    <DropdownMenuItem onClick={() => onProfile(row.original)}>
-                      <UserCircle className="mr-2 size-4" />
-                      {te("action")}
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ),
+            cell: ({ row }) => {
+              const user = row.original
+              // Mirrors UserPolicy: anyone may open their own record, only
+              // `users.manage` writes others — and nobody deactivates self.
+              const isSelf = currentUserId !== null && user.id === currentUserId
+              return (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={<Button variant="ghost" className="size-8 p-0" />}
+                  >
+                    <span className="sr-only">{tt("openMenu")}</span>
+                    <MoreHorizontal className="size-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuGroup>
+                      {canViewProfiles ? (
+                        <DropdownMenuItem onClick={() => onProfile(user)}>
+                          <UserCircle className="mr-2 size-4" />
+                          {te("action")}
+                        </DropdownMenuItem>
+                      ) : null}
+                      {canManage ? (
+                        <DropdownMenuItem onClick={() => onEdit(user)}>
+                          <Pencil className="mr-2 size-4" />
+                          {tt("edit")}
+                        </DropdownMenuItem>
+                      ) : null}
+                      {canManage && user.isActive && !isSelf ? (
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => onDeactivate(user)}
+                        >
+                          <Ban className="mr-2 size-4" />
+                          {tt("deactivate")}
+                        </DropdownMenuItem>
+                      ) : null}
+                      {canManage && !user.isActive ? (
+                        <DropdownMenuItem onClick={() => onReactivate(user)}>
+                          <Power className="mr-2 size-4" />
+                          {tt("reactivate")}
+                        </DropdownMenuItem>
+                      ) : null}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )
+            },
           }),
         ]
       : []),
@@ -145,11 +187,14 @@ function useUserColumns({
 export function UsersPage() {
   const router = useRouter()
   const tt = useTranslations("users.table")
+  const qc = useQueryClient()
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [page, setPage] = useState(0)
   const [perPage, setPerPage] = useState(20)
   const [profileTarget, setProfileTarget] = useState<UserResource | null>(null)
+  const [formTarget, setFormTarget] = useState<UserResource | "new" | null>(null)
+  const [deactivateTarget, setDeactivateTarget] = useState<UserResource | null>(null)
 
   const debouncedSearch = useDebouncedValue(search, 300)
   const status = statusFilter === "all" ? undefined : statusFilter
@@ -157,10 +202,35 @@ export function UsersPage() {
   const meQuery = useMe()
   const permissions = (meQuery.data?.permissions ?? []) as string[]
   const canViewProfiles = permissions.includes("employee-profiles.view")
+  const canManage = permissions.includes("users.manage")
+  const currentUserId = meQuery.data?.id ?? null
+
+  const deactivateMutation = useMutation({
+    mutationFn: async (id: number) => unwrap(await usersDestroy(id, withAuth())),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["users"] })
+      setDeactivateTarget(null)
+      toast.success(tt("deactivated"))
+    },
+  })
+
+  const reactivateMutation = useMutation({
+    mutationFn: async (id: number) =>
+      unwrap(await usersUpdate(id, { is_active: true }, withAuth())),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["users"] })
+      toast.success(tt("reactivated"))
+    },
+  })
 
   const columns = useUserColumns({
     canViewProfiles,
+    canManage,
+    currentUserId,
     onProfile: setProfileTarget,
+    onEdit: (user) => setFormTarget(user),
+    onDeactivate: setDeactivateTarget,
+    onReactivate: (user) => reactivateMutation.mutate(user.id),
   })
 
   const query = useQuery({
@@ -195,7 +265,7 @@ export function UsersPage() {
     }
     return (
       <div className="p-8 text-destructive">
-        {(query.error as Error).message || "Failed to load users."}
+        {(query.error as Error).message || tt("loadFailed")}
       </div>
     )
   }
@@ -236,12 +306,38 @@ export function UsersPage() {
         ]}
         filterPlaceholder={tt("allStatuses")}
         searchPlaceholder={tt("searchPlaceholder")}
+        toolbar={
+          <div className="flex flex-wrap items-center gap-2">
+            {canManage ? (
+              <Button type="button" onClick={() => setFormTarget("new")}>
+                <Plus className="mr-2 size-4" />
+                {tt("newTitle")}
+              </Button>
+            ) : null}
+          </div>
+        }
       />
 
       <EmployeeProfileDialog
         open={profileTarget !== null}
         user={profileTarget}
         onOpenChange={(open) => !open && setProfileTarget(null)}
+      />
+
+      <UserFormDialog
+        open={formTarget !== null}
+        editing={formTarget === "new" || formTarget === null ? null : formTarget}
+        onOpenChange={(open) => !open && setFormTarget(null)}
+      />
+
+      <DeactivateUserDialog
+        open={deactivateTarget !== null}
+        name={deactivateTarget?.name ?? null}
+        pending={deactivateMutation.isPending}
+        onOpenChange={(open) => !open && setDeactivateTarget(null)}
+        onConfirm={() =>
+          deactivateTarget && deactivateMutation.mutate(deactivateTarget.id)
+        }
       />
     </div>
   )
