@@ -2,14 +2,15 @@
 services:
   postgres:
     image: postgres:17
-    container_name: hitachi-postgres
+    container_name: hitachi-dev-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: hitachi
       POSTGRES_USER: hitachi
       POSTGRES_PASSWORD: ${DB_PASSWORD:-hitachi}
     ports:
-      - "5432:5432"
+      # Loopback only — this box is internet-facing (same as docker-compose.yml).
+      - "127.0.0.1:5432:5432"
     volumes:
       - hitachi_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -20,7 +21,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    container_name: hitachi-redis
+    container_name: hitachi-dev-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -32,7 +33,7 @@ services:
   # payload in the full image is pure weight on disk and on pull time.
   gotenberg:
     image: gotenberg/gotenberg:9-chromium
-    container_name: hitachi-gotenberg
+    container_name: hitachi-dev-gotenberg
     restart: unless-stopped
     ports:
       # Gotenberg has no authentication — keep it off the LAN; only processes
@@ -63,7 +64,7 @@ services:
   minio:
     profiles: ["minio"]
     image: quay.io/minio/minio:latest
-    container_name: hitachi-minio
+    container_name: hitachi-dev-minio
     command: server /data --console-address ":9001"
     restart: unless-stopped
     environment:

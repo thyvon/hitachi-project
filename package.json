@@ -2,6 +2,7 @@
   "name": "hitachi-project",
   "private": true,
   "license": "MIT",
+  "packageManager": "pnpm@11.24.0",
   "scripts": {
     "dev:web": "pnpm --filter web dev",
     "dev:api": "docker compose up -d api",

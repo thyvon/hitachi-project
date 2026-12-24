@@ -20,6 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Single-tenant: no EntityScope — CorrelationId only
         $middleware->api(prepend: [CorrelationId::class]);
+
+        // Behind cloudflared + the loopback nginx container only private
+        // addresses sit between Laravel and the visitor, so trusting them is
+        // what makes $request->ip() (login throttle, audit trails) resolve to
+        // the real client instead of the proxy chain.
+        $middleware->trustProxies(at: ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

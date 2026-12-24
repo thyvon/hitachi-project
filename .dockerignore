@@ -1,0 +1,21 @@
+# Build context hygiene — both docker/php and docker/web build from the repo
+# root, so keep VCS metadata, dependencies and secrets out of every image.
+
+.git
+.github
+.husky
+
+# Dependencies and build outputs
+**/node_modules
+**/.next
+apps/api/vendor
+
+# Environment files must never enter an image (compose passes .env.production
+# at runtime instead)
+.env*
+
+# Runtime state — the production image seeds its own storage skeleton; never
+# bake dev logs, compiled views or a host-built storage symlink
+apps/api/storage
+apps/api/public/storage
+apps/api/bootstrap/cache/*.php

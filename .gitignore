@@ -21,5 +21,7 @@ node_modules/
 # Env (examples are committed)
 .env
 .env.local
+.env.production
 !.env.example
 !.env.local.example
+!.env.production.example

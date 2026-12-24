@@ -15,7 +15,9 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@hitachi.local'],
             [
                 'name' => 'Administrator',
-                'password' => 'password',
+                // Production seeds with SEED_ADMIN_PASSWORD (.env.production) —
+                // never ship the known local default to a public system.
+                'password' => env('SEED_ADMIN_PASSWORD', 'password'),
                 'is_active' => true,
                 'email_verified_at' => now(),
             ],

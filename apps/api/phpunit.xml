@@ -47,5 +47,8 @@
         <env name="PULSE_ENABLED" value="false" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false" force="true"/>
         <env name="NIGHTWATCH_ENABLED" value="false" force="true"/>
+        <!-- Print sheets inline the brand logo from the public disk; the
+             committed sample keeps the PDF print tests deterministic. -->
+        <env name="PRINT_LOGO" value="logo.png" force="true"/>
     </php>
 </phpunit>
